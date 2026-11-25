@@ -58,6 +58,12 @@
   for(const x of [-.31,.31])bot.push(circle(.095,.135,.35).map(([u,v,z])=>[u+x,v+.09,z]));
   bot.push([[-.23,-.22,.35],[.23,-.22,.35]],[[0,.57,0],[0,.86,0]],circle(.105,.105).map(([x,y,z])=>[x,.96+y,z]));
   const models=[identity,branding,object,bot];
+  const modelColors = [
+    [49,79,173],
+    [162,75,43],
+    [36,38,36],
+    [32,108,82]
+  ];
   const contexts=nodes.map(n=>n.querySelector('canvas').getContext('2d'));
   function drawModel(i,time,scale,ctx=contexts[i]){
     if(!ctx)return;
@@ -75,7 +81,7 @@
         const k=px/(1-.13*d); depth+=d;
         if(j)ctx.lineTo(side/2+xx*k,side/2-yy*k);else ctx.moveTo(side/2+xx*k,side/2-yy*k);
       });
-      ctx.strokeStyle='rgba(36,38,36,'+Math.min(1,.77+depth/line.length*.24+scale*.09)+')';
+      ctx.strokeStyle='rgba('+modelColors[i].join(',')+','+Math.min(1,.77+depth/line.length*.24+scale*.09)+')';
       ctx.stroke();
     }
   }
