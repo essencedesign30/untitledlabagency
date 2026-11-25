@@ -65,6 +65,9 @@
     [32,108,82]
   ];
   const contexts=nodes.map(n=>n.querySelector('canvas').getContext('2d'));
+  const modelGlows = modelColors.map((color,i) => i === 2 ? 'none' :
+    'drop-shadow(0 0 3px rgba('+color.join(',')+',.32))');
+  contexts.forEach((ctx,i) => { if (ctx) ctx.canvas.style.filter = modelGlows[i]; });
   function drawModel(i,time,scale,ctx=contexts[i]){
     if(!ctx)return;
     const side=ctx.canvas.width, px=side*.37;
@@ -220,6 +223,7 @@
   [stage,panel,features,...slots.map(s=>s.seat)].forEach(el=>resize.observe(el));
   addEventListener('scroll',refresh,{passive:true});
   const botCanvas = document.querySelector('.bot-specimen canvas');
+  botCanvas.style.filter = modelGlows[3];
   new ResizeObserver(() => {
     const size = Math.round(botCanvas.clientWidth*Math.min(devicePixelRatio,2));
     if (size) {
