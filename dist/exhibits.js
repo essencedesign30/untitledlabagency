@@ -17,6 +17,10 @@ function sculpture(kind, segments = 96, sides = 24, framingPoints) {
         ? [.45+.66*Math.cos(t),.22*Math.sin(t),.7*Math.sin(t)]
         : [-.45+.7*Math.cos(t),.66*Math.sin(t),.12*Math.sin(t)];
       if(kind==='ribbon')return [1.17*Math.sin(t),.58*Math.sin(2*t),.58*Math.cos(t)];
+      if (kind === 'knot') {
+        const radius = .72 + .26 * Math.cos(2*t);
+        return [radius*Math.cos(3*t),radius*Math.sin(3*t),.42*Math.sin(2*t)];
+      }
       const radius=.79+.24*Math.cos(3*t);
       return [radius*Math.cos(2*t),radius*Math.sin(2*t),.45*Math.sin(3*t)];
     }
@@ -92,6 +96,12 @@ function metalRenderer(canvas, mesh, gl) {
         c = mix(honey*.68,vec3(1.,.72,.29),backlight*.70);
         c = mix(c,studioLight(r),fresnel*.75);
         c = mix(c,vec3(1.,.94,.8),max(strip*.38,high*.6));
+      }else if(material==3){
+        vec3 front = faceforward(norm,vec3(0.,0.,-1.),norm);
+        float diffuse = .38 + .62 * max(0.,dot(front,normalize(vec3(-.5,.75,1.))));
+        c = vec3(.56,.47,.77) * diffuse;
+        c += vec3(.22,.20,.29) * pow(1.-facing,2.);
+        c = mix(c,vec3(.95,.91,1.),high*.22+strip*.14);
       }
       gl_FragColor=vec4(c,1.);}`;
   for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
@@ -116,7 +126,8 @@ function metalRenderer(canvas, mesh, gl) {
   }
   const rotation=gl.getUniformLocation(program,'angles'),size=gl.getUniformLocation(program,'scale');
   const material=canvas.dataset.material;
-  gl.uniform1i(gl.getUniformLocation(program,'material'),material==='glass'?1:material==='resin'?2:0);
+  gl.uniform1i(gl.getUniformLocation(program,'material'),
+    ({glass:1,resin:2,ceramic:3})[material] || 0);
   gl.enable(gl.DEPTH_TEST);
   return (yaw,pitch,scale)=>{
     gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -185,7 +196,8 @@ function mountSculpture(canvas){
       const light=Math.max(0,Math.min(1,.5+.49*ry));
       const g=Math.round(49+130*light+55*band+18*(1-nz)**2);
       const rgb=material==='glass'?[g*.67+42,g*.84+47,g*.88+49]:
-        material==='resin'?[g*.8+66,g*.69+12,g*.38+8]:[g,g+2,g+5];
+        material==='resin'?[g*.8+66,g*.69+12,g*.38+8]:
+        material==='ceramic'?[g*.58+38,g*.46+32,g*.72+54]:[g,g+2,g+5];
       ctx.fillStyle=ctx.strokeStyle='rgb('+rgb.join(' ')+')';
       ctx.beginPath();
       p.forEach(([x,y,z],i)=>{

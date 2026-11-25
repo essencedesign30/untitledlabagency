@@ -48,6 +48,8 @@ const contacts = `<section class="contact-scenes" aria-labelledby="contacts-titl
       <span><strong>Обсудить проект</strong><small>Задача, сроки и направление работы</small></span></button>
     <button type="button" class="inquiry-card collab-inquiry" data-inquiry="Сотрудничество"><canvas data-sculpture="links" data-material="resin" aria-hidden="true"></canvas>
       <span><strong>Сотрудничество</strong><small>Совместные идеи и эксперименты</small></span></button>
+    <a class="inquiry-card brief-inquiry" href="/#brief"><canvas data-sculpture="knot" data-material="ceramic" aria-hidden="true"></canvas>
+      <span><strong>Бриф и расчёт</strong><small>Бриф и калькулятор услуг · скоро</small></span></a>
   </section>`;
 
 export function renderPage(path, header) {

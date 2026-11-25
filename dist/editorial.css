@@ -134,6 +134,11 @@ form textarea { min-height: 3.7rem; resize: vertical; padding: .65rem .8rem; bor
 }
 .project-inquiry { background: radial-gradient(ellipse at 72% 22%,#f7fffe,transparent 58%),linear-gradient(146deg,#d3e6e8,#c4d9dc 62%,#acc8ce); }
 .collab-inquiry { color: #382b1b; background: radial-gradient(ellipse at 72% 22%,#fff4d9,transparent 60%),linear-gradient(146deg,#ddc8ad,#e9d7bb 60%,#d4bb9b); }
+.brief-inquiry {
+  grid-column: 1/-1; justify-self: center; width: calc((100% - clamp(1rem,2vw,1.6rem))/2);
+  margin-top: 1.4rem; text-decoration: none; color: #30283d;
+  background: radial-gradient(ellipse at 70% 20%,#f9f5ff,transparent 62%),linear-gradient(145deg,#d6d1e3,#e8e2ef 64%,#c6bfd7);
+}
 .inquiry-card canvas { display: block; width: 100%; height: auto; aspect-ratio: 1.72; transform: translateY(-1.2rem) scale(1.12); transform-origin: center 35%; }
 .inquiry-card span { display: grid; gap: .42rem; padding: .6rem clamp(1.1rem,2vw,1.8rem) 1.35rem; }
 .inquiry-card strong { font-size: clamp(1.55rem,2.45vw,2.65rem); line-height: 1.04; letter-spacing: -.055em; font-weight: 450; }
@@ -143,6 +148,7 @@ form textarea { min-height: 3.7rem; resize: vertical; padding: .65rem .8rem; bor
 @media(max-width:620px) {
   .contact-scenes { grid-template-columns: minmax(0,1fr); width: min(89%,27rem); row-gap: 2.25rem; }
   .inquiry-card canvas { aspect-ratio: 1.88; }
+  .brief-inquiry { width: 100%; margin-top: 0; }
 }
 .page-foot { padding: 1.6rem 6%; display: flex; flex-wrap: wrap; align-items: center; gap: 1.4rem; font-size: .9rem; }
 .page-foot a { color: inherit; text-decoration: none; }
