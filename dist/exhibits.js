@@ -225,7 +225,8 @@ if (directions && 'IntersectionObserver' in window && !quietMotion.matches) {
   for (const [index,card] of [...directions.querySelectorAll('article')].entries()) {
     card.style.setProperty('--arrival-delay',index * .1 + 's');
   }
-  const arrivals = directions.querySelectorAll('h2, article, .direction-copy');
+  const arrivals = [...directions.querySelectorAll('h2, article, .direction-copy'),
+    ...document.querySelectorAll('.brief-card')];
   for (const element of arrivals) {
     element.classList.add('waiting');
     reveal.observe(element);

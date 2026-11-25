@@ -78,10 +78,20 @@ form textarea { min-height: 3.7rem; resize: vertical; padding: .65rem .8rem; bor
   background: radial-gradient(ellipse at 100% 100%,#424c42,transparent 68%),#232724;
 }
 .brief-card h2 { margin: 0; font-size: clamp(2.5rem,5.3vw,5.3rem); font-weight: 450; line-height: 1; letter-spacing: -.065em; }
+.brief-card h2 > span,.brief-description p > span { display: block; }
 .brief-description p { margin: 0; max-width: 35ch; font-size: clamp(1rem,1.5vw,1.5rem); line-height: 1.3; letter-spacing: -.025em; }
 .brief-action { margin-top: 1.8rem; display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
 .brief-button { padding: .9rem 1.5rem; background: #e5e8df; color: #42483f; font-size: 1rem; cursor: default; }
 #brief-status { font-size: .9rem; color: #c7cfc2; }
+@media screen and (prefers-reduced-motion:no-preference) {
+  .brief-card.waiting { opacity: 0; transform: translateY(2rem); }
+  .brief-card.revealed { transition: opacity .75s ease,transform .9s cubic-bezier(.22,.65,.22,1); }
+  .brief-card h2,.brief-description p,.brief-action-mask { overflow: clip; overflow-clip-margin: .08em; }
+  .brief-card.waiting h2 > span,.brief-card.waiting p > span,.brief-card.waiting .brief-action { transform: translateY(112%); }
+  .brief-card.revealed h2 > span { transition: transform .9s .12s cubic-bezier(.22,.65,.22,1); }
+  .brief-card.revealed p > span { transition: transform .9s .26s cubic-bezier(.22,.65,.22,1); }
+  .brief-card.revealed .brief-action { transition: transform .85s .4s cubic-bezier(.22,.65,.22,1); }
+}
 @media(max-width:700px) { .brief-card { grid-template-columns: minmax(0,1fr); gap: 1.5rem; } }
 .studio-gate { position: relative; display: grid; place-items: center; min-height: 100svh; isolation: isolate; overflow: hidden; background: #d5d5ce; }
 .studio-gate canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; opacity: .7; }
