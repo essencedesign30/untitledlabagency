@@ -140,21 +140,25 @@ form textarea { min-height: 3.7rem; resize: vertical; padding: .65rem .8rem; bor
 @media(prefers-reduced-motion:reduce){ .case-art img { transition: none; } }
 .studio-intro { display: none; }
 @media(prefers-reduced-motion:no-preference){
-  .studio-enter .studio-intro { display: block; position: fixed; inset: 0; z-index: 9; overflow: hidden; pointer-events: none; background: #d5d5ce; }
+  .studio-enter .studio-intro { display: block; position: fixed; inset: 0; z-index: 20; overflow: hidden; pointer-events: none; background: #d5d5ce; }
   .studio-enter .studio-intro.ready { background: transparent; }
   .studio-intro:not(.ready) > * { visibility: hidden; }
-  .studio-window { position: absolute; inset: var(--opening-inset,0); border-radius: 1rem; background: #fafaf7; box-shadow: 0 0 0 150vmax #d5d5ce; }
-  .studio-title-mask { overflow: hidden; position: absolute; left: var(--title-left); top: var(--title-top); }
+  .studio-window { position: absolute; inset: var(--opening-inset,0); border-radius: 1.5rem; background: #fafaf7; box-shadow: 0 0 0 150vmax #d5d5ce; }
+  .studio-opening-content { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: min(78vw,23rem); padding: clamp(1.3rem,4vw,2rem); text-align: center; }
+  .studio-opening-logo { display: block; width: 100%; height: auto; aspect-ratio: 4920/560; }
+  .studio-title-mask { overflow: hidden; margin-top: 1.2rem; }
   .studio-title-mask span { display: block; transform: translateY(-115%); font-size: clamp(1.2rem,2.3vw,2.6rem); letter-spacing: -.055em; line-height: 1.12; }
   .ready .studio-title-mask span { animation: studio-title 1.08s cubic-bezier(.29,.04,.16,1) both; }
   .ready .studio-window { animation: studio-open .94s .74s cubic-bezier(.63,0,.23,1) both; }
+  .ready .studio-opening-content { animation: studio-content-out .22s .74s ease-out both; }
+  @keyframes studio-content-out { to { opacity: 0; } }
   @keyframes studio-title {
     0% { transform: translateY(-115%); }
     43%,73% { transform: none; }
     100% { transform: translateY(-115%); }
   }
   @keyframes studio-open {
-    0% { inset: var(--opening-inset); border-radius: 1rem; background-color: #fafaf7; }
+    0% { inset: var(--opening-inset); border-radius: 1.5rem; background-color: #fafaf7; }
     40% { background-color: transparent; }
     100% { inset: 0; border-radius: 0; background-color: transparent; }
   }

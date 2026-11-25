@@ -11,16 +11,9 @@ const requestPanel = document.querySelector('#request');
     const header = document.querySelector('header');
     const studioIntro = document.querySelector('.studio-intro');
     if (studioIntro && document.documentElement.classList.contains('studio-enter')) {
-      const logo = header.querySelector('.brand').getBoundingClientRect();
-      const titleMask = studioIntro.querySelector('.studio-title-mask');
-      const titleTop = logo.top + (logo.height || logo.width * 560 / 4920) + 7;
-      const boxLeft = Math.max(0,logo.left-8);
-      const boxRight = Math.max(0,studioIntro.clientWidth-logo.left-Math.max(logo.width,titleMask.offsetWidth)-12);
-      const boxBottom = Math.max(0,studioIntro.clientHeight-titleTop-titleMask.offsetHeight-12);
-      const opening = [Math.max(0,logo.top-9),boxRight,boxBottom,boxLeft];
+      const box = studioIntro.querySelector('.studio-opening-content').getBoundingClientRect();
+      const opening = [box.top,studioIntro.clientWidth-box.right,studioIntro.clientHeight-box.bottom,box.left];
       studioIntro.style.setProperty('--opening-inset',opening.map(v=>v+'px').join(' '));
-      studioIntro.style.setProperty('--title-left',logo.left+'px');
-      studioIntro.style.setProperty('--title-top',titleTop+'px');
       studioIntro.classList.add('ready');
       const finish = () => {
         document.documentElement.classList.remove('studio-enter');

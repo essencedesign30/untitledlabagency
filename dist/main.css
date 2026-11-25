@@ -198,6 +198,14 @@ header :is(:focus-visible,:active,[aria-expanded="true"]) > .nav-sweep { clip-pa
 header :is(.pill,.menu-toggle,.contact,.menu-links a):active {
   transform: translateY(1px) scale(.96); transition-duration: .08s;
 }
+@media (max-width:700px), (pointer:coarse) {
+  @media (prefers-reduced-motion:no-preference) {
+    header .nav-sweep { transition-duration: .12s; }
+    header :is(.pill,.menu-toggle,.contact,.menu-links a) { transition-duration: .09s,.16s,.16s; }
+    .services button .plus { transition-duration: .12s; }
+    .service-panel,.menu-panel { transition-duration: .22s,.16s,.22s; }
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   header :is(.pill,.menu-toggle,.contact,.menu-links a):is(:hover,:active) { transform: none; }
   header .nav-sweep, header .menu-links a { transition: none; }

@@ -59,7 +59,7 @@ export function renderPage(path, header) {
   else return null;
   const studioPage = path === '/studio';
   const entrance = studioPage ? `<script>if(!matchMedia('(prefers-reduced-motion: reduce)').matches && performance.getEntriesByType('navigation')[0]?.type !== 'back_forward')document.documentElement.classList.add('studio-enter');</script>` : '';
-  const opening = studioPage ? `<div class="studio-intro" aria-hidden="true"><div class="studio-window"></div><div class="studio-title-mask"><span>О студии</span></div></div>` : '';
+  const opening = studioPage ? `<div class="studio-intro" aria-hidden="true"><div class="studio-window"></div><div class="studio-opening-content"><img class="studio-opening-logo" src="/wordmark.svg" alt=""><div class="studio-title-mask"><span>О студии</span></div></div></div>` : '';
   return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${title} — UNTITLED LAB</title>${entrance}<link rel="stylesheet" href="/main.css"><link rel="stylesheet" href="/editorial.css"></head>
     <body class="subpage">${opening}<div class="cursor-ring" aria-hidden="true" hidden></div><main id="main">${header}
