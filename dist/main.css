@@ -220,4 +220,4 @@ header :is(.pill,.menu-toggle,.contact,.menu-links a):active {
 
 
 .identity-copy p { margin: 0; }
-.mercury-dock { width: 100px; height: 100px; margin: 1.25rem auto 0; }
+.mercury-dock { width: 120px; height: 120px; margin: 1.25rem auto 0; }
