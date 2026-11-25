@@ -216,7 +216,7 @@ form textarea { min-height: 3.7rem; resize: vertical; padding: .65rem .8rem; bor
 .lab-intro { width: 100%; text-align: center; }
 .lab-intro h2 { margin: 0; font-size: clamp(2.5rem,7.3vw,8.9rem); line-height: .96; letter-spacing: -.073em; font-weight: 450; }
 .lab-description { max-width: 37ch; margin: clamp(1rem,2.4svh,2rem) auto 0; font-size: clamp(1rem,1.54vw,1.75rem); line-height: 1.15; min-height: 4.6em; letter-spacing: -.026em; text-wrap: balance; }
-.lab-intro .mercury-dock { margin: .1rem auto 0; }
+.lab-intro .mercury-dock { margin: .5rem auto -.4rem; }
 .lab-stage { grid-row: 3; position: relative; width: min(84%,80rem); height: clamp(7rem,18svh,14rem); }
 .lab-track { position: absolute; inset: 0; border: 1px solid #42464061; border-radius: 50%; pointer-events: none; }
 .lab-node { position: absolute; left: 0; top: 0; width: var(--object-size); height: var(--object-size); color: inherit; background: transparent; padding: 0; cursor: pointer; }

@@ -216,8 +216,8 @@
       <div class="lab-orbit-panel">
       <div class="lab-intro">
         <h2 id="lab-heading">Дизайн Лаборатория</h2>
-        <p class="lab-description" aria-live="polite">Форма букв, ритм набора и движение знака. Создаём язык, по которому бренд узнают ещё до того, как прочтут название.</p>
         <div class="mercury-dock" aria-hidden="true"></div>
+        <p class="lab-description" aria-live="polite">Форма букв, ритм набора и движение знака. Создаём язык, по которому бренд узнают ещё до того, как прочтут название.</p>
       </div>
       <div class="lab-stage" role="group" aria-label="Направления лаборатории">
         <div class="lab-track" aria-hidden="true"></div>
@@ -511,6 +511,7 @@
       }
       function refresh(){if(visible && !frame && !document.hidden)frame=requestAnimationFrame(render);}
       const dock=document.querySelector('.mercury-dock');
+      const labHeading=document.querySelector('#lab-heading');
       let originY=.65, layoutFrame=0;
       function smooth(value){
         const t=Math.max(0,Math.min(1,value));
@@ -519,16 +520,17 @@
       function placeMercury(){
         layoutFrame=0;
         const start=hero.getBoundingClientRect(), end=dock.getBoundingClientRect();
-        const stop=Math.max(1,Math.min(scrollY+end.top+end.height/2-innerHeight*.54,
-          document.documentElement.scrollHeight-innerHeight));
+        const heading=labHeading.getBoundingClientRect();
+        const stop=Math.max(1,scrollY+heading.top+heading.height/2-innerHeight*.5);
         const progress=Math.min(1,Math.max(0,scrollY/stop));
         const shrink=smooth(progress/.87), land=smooth((progress-.65)/.35);
         const width=start.width+(end.width-start.width)*shrink;
         const height=start.height+(end.height-start.height)*shrink;
         originY=.65-.15*smooth(progress/.36);
-        const middleY=start.height*.65+(innerHeight*.5-start.height*.65)*smooth(progress/.36);
+        const landingY=scrollY+end.top+end.height/2-stop;
         const cx=start.left+start.width/2+(end.left+end.width/2-start.left-start.width/2)*land;
-        const cy=middleY+(end.top+end.height/2-middleY)*land;
+        const cy=progress<1 ? start.height*.65+(landingY-start.height*.65)*smooth(progress) :
+          end.top+end.height/2;
         control.style.width=width+'px';
         control.style.height=height+'px';
         control.style.transform='translate3d('+(cx-width/2)+'px,'+(cy-height*originY)+'px,0)';

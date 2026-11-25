@@ -127,7 +127,7 @@
     layoutDirty = true;
     const orbit = stage.getBoundingClientRect();
     layout = {width:orbit.width, height:orbit.height, size:nodes[0].offsetWidth,
-      top: orbit.top + scrollY, centeringStart:panel.getBoundingClientRect().bottom + scrollY};
+      top: orbit.top + scrollY, centeringStart:orbit.top + scrollY + orbit.height/2};
     for (const slot of slots) {
       const r = slot.seat.getBoundingClientRect();
       slot.x = r.left-orbit.left + r.width/2;
@@ -157,7 +157,7 @@
     if (Math.abs(target - position) < .001) position = target;
 
     if (!layout) measure();
-    const progress = clamp((scrollY + innerHeight - layout.centeringStart) / (innerHeight * 1.3));
+    const progress = clamp((scrollY + innerHeight*.42 - layout.centeringStart) / (innerHeight * 1.3));
     const travel = reduced.matches ? Number(progress >= .5) : progress*progress*(3-2*progress);
     const orbitOpacity = 1-clamp(travel*2.5);
     const updateLayout = layoutDirty || travel !== lastTravel || position !== lastPosition;
