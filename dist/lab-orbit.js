@@ -3,9 +3,11 @@
   if (!section) return;
   const stage = section.querySelector('.lab-stage');
   const panel = section.querySelector('.lab-orbit-panel');
-  const hold = section.querySelector('.lab-orbit-hold');
   const features = section.querySelector('.lab-features');
   const nodes = [...stage.querySelectorAll('.lab-node')];
+  const labels = nodes.map(node => node.querySelector('span'));
+  const paintTimes = nodes.map(() => -Infinity);
+  const coarse = matchMedia('(pointer: coarse)');
   const description = section.querySelector('.lab-description');
   const copy = [
     description.textContent,
@@ -109,22 +111,18 @@
     }
   }
   setFeatures();
-  let layout;
+  let layout, layoutDirty = true, lastTravel = -1, lastPosition = -1;
   const clamp = n => Math.max(0,Math.min(1,n));
   const mix = (from,to,t) => from + (to-from)*t;
   function measure() {
-    const panelHeight = panel.offsetHeight;
-    panel.style.setProperty('--panel-height',panelHeight+'px');
-    const holdBottom = hold.getBoundingClientRect().bottom;
+    layoutDirty = true;
     const orbit = stage.getBoundingClientRect();
-    // Once the sticky panel is released, its bottom is flush with the hold's end.
-    const releasedOrbitTop = holdBottom - (panel.getBoundingClientRect().bottom - orbit.top);
     layout = {width:orbit.width, height:orbit.height, size:nodes[0].offsetWidth,
-      centeringStart:holdBottom + scrollY};
+      top: orbit.top + scrollY, centeringStart:panel.getBoundingClientRect().bottom + scrollY};
     for (const slot of slots) {
       const r = slot.seat.getBoundingClientRect();
       slot.x = r.left-orbit.left + r.width/2;
-      slot.y = r.top-releasedOrbitTop + r.height/2;
+      slot.y = r.top-orbit.top + r.height/2;
       slot.size = r.width;
     }
   }
@@ -150,13 +148,16 @@
     if (Math.abs(target - position) < .001) position = target;
 
     if (!layout) measure();
-    const progress = clamp((scrollY + innerHeight - layout.centeringStart) / (innerHeight * .84));
+    const progress = clamp((scrollY + innerHeight - layout.centeringStart) / (innerHeight * 1.3));
     const travel = reduced.matches ? Number(progress >= .5) : progress*progress*(3-2*progress);
     const orbitOpacity = 1-clamp(travel*2.5);
-    track.style.opacity = orbitOpacity;
-    controls.style.opacity = orbitOpacity;
-    controls.inert = orbitOpacity < .05;
-    features.style.setProperty('--caption', clamp((travel-.46)/.46));
+    const updateLayout = layoutDirty || travel !== lastTravel || position !== lastPosition;
+    if (updateLayout) {
+      track.style.opacity = orbitOpacity;
+      controls.style.opacity = orbitOpacity;
+      controls.inert = orbitOpacity < .05;
+      features.style.setProperty('--caption', clamp((travel-.46)/.46));
+    }
     nodes.forEach((node, i) => {
       const angle = (i - position) * twoPi / count;
       const depth = (Math.cos(angle) + 1) / 2;
@@ -168,16 +169,25 @@
         y = mix(y,slot.y,travel);
         scale = mix(scale,slot.size/layout.size,travel);
       }
-      node.style.left = x + 'px';
-      node.style.top = y + 'px';
-      node.style.transform = 'translate(-50%, -50%) scale(' + scale + ')';
-      node.style.zIndex = String(1 + Math.round(depth * 100));
-      node.style.opacity = slot ? mix(.76+.24*depth,1,travel) : orbitOpacity*(.76+.24*depth);
-      node.querySelector('span').style.opacity = orbitOpacity;
-      node.inert = travel > .45;
-      node.style.setProperty('--label-scale', 1.2 - .2 * depth);
-      drawModel(i, clock, scale);
+      if (updateLayout) {
+        node.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) translate(-50%, -50%) scale(' + scale + ')';
+        node.style.zIndex = String(1 + Math.round(depth * 100));
+        node.style.opacity = slot ? mix(.76+.24*depth,1,travel) : orbitOpacity*(.76+.24*depth);
+        labels[i].style.opacity = orbitOpacity;
+        node.inert = travel > .45;
+        node.style.setProperty('--label-scale', 1.2 - .2 * depth);
+      }
+      const screenY = layout.top + y - scrollY;
+      const half = layout.size * scale / 2;
+      if ((slot || orbitOpacity > .01) && screenY + half > 0 && screenY - half < innerHeight &&
+          (reduced.matches || now - paintTimes[i] >= (coarse.matches ? 50 : 33))) {
+        drawModel(i, clock, scale);
+        paintTimes[i] = now;
+      }
     });
+    layoutDirty = false;
+    lastTravel = travel;
+    lastPosition = position;
     if (!reduced.matches || position !== target) frame = requestAnimationFrame(draw);
   }
   function refresh() {
@@ -198,9 +208,10 @@
       const s=Math.ceil(Math.max(ctx.canvas.clientWidth,...slots.map(slot=>slot.size))*Math.min(devicePixelRatio,2));
       if(s && ctx.canvas.width!==s){ctx.canvas.width=s;ctx.canvas.height=s;}
     }
+    paintTimes.fill(-Infinity);
     refresh();
   });
-  [stage,panel,hold,features,...slots.map(s=>s.seat)].forEach(el=>resize.observe(el));
+  [stage,panel,features,...slots.map(s=>s.seat)].forEach(el=>resize.observe(el));
   addEventListener('scroll',refresh,{passive:true});
   const botCanvas = document.querySelector('.bot-specimen canvas');
   new ResizeObserver(() => {

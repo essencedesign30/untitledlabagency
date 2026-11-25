@@ -488,11 +488,12 @@
         }
       }
       const motion = matchMedia('(prefers-reduced-motion: reduce)');
+      const mobileRendering = matchMedia('(pointer: coarse)');
       function render(now){
         frame=0;
         // Resizing clears the drawing buffer. Always redraw in the same frame.
         const width=control.clientWidth, height=control.clientHeight;
-        const density=Math.min(devicePixelRatio || 1,2,2400/Math.max(1,width));
+        const density=Math.min(devicePixelRatio || 1,mobileRendering.matches ? 1.5 : 2,2400/Math.max(1,width));
         const pixelsX=Math.max(1,Math.round(width*density));
         const pixelsY=Math.max(1,Math.round(height*density));
         if(canvas.width!==pixelsX) canvas.width=pixelsX;

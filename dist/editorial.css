@@ -167,14 +167,12 @@ form textarea { min-height: 3.7rem; resize: vertical; padding: .65rem .8rem; bor
   background: linear-gradient(to bottom, var(--lab-white) 14%, rgb(255 255 255 / 96%) 35%, transparent 100%),
               radial-gradient(ellipse at 90% 95%, #d4d7d2, #e9ebe7 54%, #fafaf8 90%);
 }
-.lab-orbit-hold::after { content: ""; display: block; height: clamp(300px,46svh,380px); }
 .lab-orbit-panel {
-  position: sticky; top: min(0px,calc(100svh - var(--panel-height,100svh)));
   min-height: 100svh; padding: clamp(5.25rem,10svh,8rem) 4% max(1rem,2.6svh);
   display: grid; justify-items: center; grid-template-columns: minmax(0,1fr);
   grid-template-rows: auto minmax(calc(var(--object-size) * .35 + 1rem),1fr) auto auto;
 }
-.lab-features { width: min(76%,69rem); margin: auto; padding: clamp(5rem,17svh,12rem) 0 clamp(5rem,15svh,12rem); display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); align-items: start; gap: clamp(1rem,3vw,4rem); text-align: center; }
+.lab-features { width: min(76%,69rem); margin: auto; padding: clamp(12rem,65svh,40rem) 0 clamp(5rem,15svh,12rem); display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); align-items: start; gap: clamp(1rem,3vw,4rem); text-align: center; }
 .lab-features:empty { display: none; }
 .lab-feature a { color: inherit; display: block; text-decoration: none; }
 .lab-feature a:is(:hover,:focus-visible) h3 { text-decoration: underline; text-underline-offset: .15em; }
@@ -188,7 +186,7 @@ form textarea { min-height: 3.7rem; resize: vertical; padding: .65rem .8rem; bor
 .lab-intro .mercury-dock { margin: .1rem auto 0; }
 .lab-stage { grid-row: 3; position: relative; width: min(84%,80rem); height: clamp(7rem,18svh,14rem); }
 .lab-track { position: absolute; inset: 0; border: 1px solid #42464061; border-radius: 50%; pointer-events: none; }
-.lab-node { position: absolute; width: var(--object-size); height: var(--object-size); color: inherit; background: transparent; padding: 0; cursor: pointer; }
+.lab-node { position: absolute; left: 0; top: 0; width: var(--object-size); height: var(--object-size); color: inherit; background: transparent; padding: 0; cursor: pointer; }
 .lab-node canvas { display: block; width: 100%; height: 100%; }
 .lab-node span { position: absolute; top: 94%; left: 50%; transform: translateX(-50%) scale(var(--label-scale,1)); transform-origin: top center; white-space: nowrap; font-weight: 500; letter-spacing: -.035em; font-size: clamp(1.1rem,1.8vw,1.8rem); }
 .lab-node:is([aria-pressed="true"],:hover) span { text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 1px; }
@@ -202,7 +200,7 @@ form textarea { min-height: 3.7rem; resize: vertical; padding: .65rem .8rem; bor
   .lab-intro h2 { font-size: clamp(2.1rem,8.6vw,3.4rem); }
   .lab-description { max-width: 31ch; min-height: 5.7em; }
   .lab-stage { width: 77%; height: clamp(7.5rem,19svh,11rem); }
-  .lab-features { width: 89%; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 2rem 1rem; padding-block: 4rem; }
+  .lab-features { width: 89%; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 2rem 1rem; padding-bottom: 4rem; }
   .lab-feature:nth-child(2) { grid-area: 1/1/2/-1; width: min(82%,19rem); justify-self: center; }
   .lab-seat { width: min(85%,9rem); }
   .lab-feature:nth-child(2) .lab-seat { width: 10rem; }

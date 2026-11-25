@@ -230,20 +230,37 @@ if (directions && 'IntersectionObserver' in window && !quietMotion.matches) {
     element.classList.add('waiting');
     reveal.observe(element);
   }
-  const miniatures = [...directions.querySelectorAll('.direction-art')];
-  let parallaxFrame = 0;
-  function moveMiniatures() {
+  const miniatures = [...directions.querySelectorAll('.direction-art')].map(element => ({
+    element, position: 0, target: 0, visible: false
+  }));
+  let parallaxFrame = 0, measureMiniatures = true, lastParallax = 0;
+  function moveMiniatures(now) {
     parallaxFrame = 0;
     if (document.hidden || quietMotion.matches) return;
-    for (const miniature of miniatures) {
-      const rect = miniature.getBoundingClientRect();
-      if (rect.bottom < -50 || rect.top > innerHeight + 50) continue;
-      const progress = (innerHeight / 2 - rect.top - rect.height / 2) / innerHeight;
-      const offset = Math.max(-14,Math.min(14,progress * 36));
-      miniature.style.setProperty('--parallax-y',offset.toFixed(2)+'px');
+    if (measureMiniatures) {
+      for (const miniature of miniatures) {
+        const rect = miniature.element.getBoundingClientRect();
+        miniature.visible = rect.bottom > -50 && rect.top < innerHeight + 50;
+        const progress = (innerHeight / 2 - rect.top - rect.height / 2) / innerHeight;
+        const limit = Math.min(18,rect.height * .055);
+        miniature.target = Math.max(-limit,Math.min(limit,progress * 48));
+      }
+      measureMiniatures = false;
     }
+    const ease = 1 - Math.exp(-Math.min(50,now-lastParallax) / 110);
+    lastParallax = now;
+    let moving = false;
+    for (const miniature of miniatures) {
+      if (!miniature.visible) continue;
+      miniature.position += (miniature.target-miniature.position) * ease;
+      if (Math.abs(miniature.target-miniature.position) < .04) miniature.position = miniature.target;
+      else moving = true;
+      miniature.element.style.setProperty('--parallax-y',miniature.position.toFixed(2)+'px');
+    }
+    if (moving) parallaxFrame = requestAnimationFrame(moveMiniatures);
   }
   function queueParallax() {
+    measureMiniatures = true;
     if (!parallaxFrame) parallaxFrame = requestAnimationFrame(moveMiniatures);
   }
   addEventListener('scroll',queueParallax,{passive:true});
