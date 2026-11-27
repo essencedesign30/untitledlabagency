@@ -13,17 +13,58 @@ const cases = {
     task: 'Передать идею лаборатории действием. На первом экране посетитель сам меняет состояние материала и видит, как знакомая буква появляется из подвижных капель.',
     solution: 'Форма строится в браузере. Капли реагируют на указатель, расходятся и снова соединяются. Нажатие превращает жидкость в один из двух объёмных знаков; вращение открывает боковые грани и меняет отражения.',
     detail: 'Два состояния', note: 'Жидкость и твёрдая форма принадлежат одной системе. В обоих состояниях свет читается как серебро, а движение раскрывает устройство объекта.',
-    next: 'identity'
+    next: 'obsidian'
+  },
+  obsidian: {
+    title: 'Чёрная оптика', category: 'Материалы · арт-этюд', study: true,
+    art: 'artwork-art', image: 'art/obsidian.jpg',
+    lead: 'Исследование прозрачности, отражений и сложного узла.',
+    task: 'Показать, как дымчатое стекло меняет восприятие переплетённой формы. Этот арт-этюд исследует материал и не представляет клиентский проект.',
+    solution: 'Тёмный объём сохраняет прозрачность. Широкие белые отражения показывают изгибы и помогают отделить одну поверхность от другой.',
+    detail: 'Свет как часть формы', note: 'Чёрное поле убирает лишний контекст. Внимание остаётся на пересечениях, толще материала и бликах.', next: 'silhouette'
+  },
+  silhouette: {
+    title: 'Белый силуэт', category: 'Визуальное исследование', study: true,
+    art: 'artwork-art', image: 'art/silhouette.jpg',
+    lead: 'Портрет, построенный на контрасте света и чёрного поля.',
+    task: 'Найти выразительный образ на границе портрета и силуэта. Визуальный эксперимент создан для этой галереи.',
+    solution: 'Фигура становится почти белой, но сохраняет мягкую фактуру волос и ткани. Чёткий профиль связывает весь образ в одну форму.',
+    detail: 'От миниатюры до фона', note: 'В галерее один и тот же кадр работает в двух масштабах. Маленький остаётся резким, а большой превращается в размытый фон.', next: 'resin'
+  },
+  resin: {
+    title: 'Прозрачная структура', category: 'Оптический материал · арт-этюд', study: true,
+    art: 'artwork-art', image: 'art/resin.jpg',
+    lead: 'Архитектурная форма из прозрачного оптического материала.',
+    task: 'Соединить массивность скульптуры и лёгкость прозрачного материала. Исследовать, как свет раскрывает толщину и грани.',
+    solution: 'Широкие складчатые поверхности соединяются в объёмный монолит. Преломления и мягкие фаски создают несколько планов внутри одной формы.',
+    detail: 'Продолжение в интерактиве', note: 'Оптические свойства этого материала продолжаются в бесцветной стеклянной букве L на главной странице.', next: 'membrane'
+  },
+  membrane: {
+    title: 'Мягкая геометрия', category: 'Фактура · арт-этюд', study: true,
+    art: 'artwork-art', image: 'art/membrane.jpg',
+    lead: 'Мягкие складки как самостоятельная пластическая система.',
+    task: 'Передать ощущение тактильности через цифровой образ. Этот визуальный этюд посвящён фактуре и плавным переходам поверхности.',
+    solution: 'Жемчужная оболочка сворачивается в цветок из широких складок. Свет подчёркивает поверхность, а слабый холодный оттенок раскрывает глубину.',
+    detail: 'Фактура крупным планом', note: 'Тонкая зернистость помогает материалу оставаться осязаемым даже рядом с зеркальным металлом и стеклом.', next: 'silver'
+  },
+  silver: {
+    title: 'Серебряная складка', category: 'Форма и свет · арт-этюд', study: true,
+    art: 'artwork-art', image: 'art/silver.jpg',
+    lead: 'Исследование металла, который выглядит податливым.',
+    task: 'Соединить отражения твёрдого серебра с движением ткани. Визуальный эксперимент исследует противоположные свойства материала.',
+    solution: 'Складчатая масса собирает длинные световые полосы. Тёмные углубления и яркие выпуклые поверхности делают объём читаемым.',
+    detail: 'Ритм отражений', note: 'Белые блики направляют взгляд по всей скульптуре. Изображение остаётся выразительным и в маленьком окне, и на большом фоне.', next: 'identity'
   }
 };
+export const caseKeys = Object.keys(cases);
 
 function casePage(key) {
   const c=cases[key];
-  const detail=key==='identity'
+  const detail=c.study ? '<a href="/#work" class="text-action">Вернуться в галерею</a>' : key==='identity'
     ? '<div class="signature-study"><img src="/wordmark.svg" alt="UNTITLED LAB"></div>'
     : '<a href="/#main" class="text-action">Попробовать ртуть на главной</a>';
   return `<section class="article-head"><a href="/#work" class="back-link">Все работы</a>
-    <p class="overline">Собственный проект · ${c.category}</p><h1>${c.title}</h1><p class="article-lead">${c.lead}</p></section>
+    <p class="overline">${c.study ? 'Визуальный эксперимент' : 'Собственный проект'} · ${c.category}</p><h1>${c.title}</h1><p class="article-lead">${c.lead}</p></section>
     <div class="case-plate case-art ${c.art}"><img src="/${c.image}" alt="${c.title}"></div>
     <section class="reading"><article><h2>Задача</h2><p>${c.task}</p></article>
     <article><h2>Решение</h2><p>${c.solution}</p></article><article><h2>${c.detail}</h2><p>${c.note}</p></article>${detail}</section>
@@ -63,9 +104,9 @@ export function renderPage(path, header) {
   const entrance = studioPage ? `<script>if(!matchMedia('(prefers-reduced-motion: reduce)').matches && performance.getEntriesByType('navigation')[0]?.type !== 'back_forward')document.documentElement.classList.add('studio-enter');</script>` : '';
   const opening = studioPage ? `<div class="studio-intro" aria-hidden="true"><div class="studio-window"></div><div class="studio-opening-content"><img class="studio-opening-logo" src="/wordmark.svg" alt=""><div class="studio-title-mask"><span>О студии</span></div></div></div>` : '';
   return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>${title} — UNTITLED LAB</title>${entrance}<link rel="stylesheet" href="/main.css"><link rel="stylesheet" href="/editorial.css"></head>
+    <title>${title} — UNTITLED LAB</title>${entrance}<link rel="stylesheet" href="/main.css"><link rel="stylesheet" href="/editorial.css"><link rel="stylesheet" href="/black.css"></head>
     <body class="subpage">${opening}<div class="cursor-ring" aria-hidden="true" hidden></div><main id="main">${header}
     ${content}</main><footer class="page-foot"><a href="/">UNTITLED LAB®</a><a href="/#work">Лучшие работы</a><a href="/studio">О студии</a><a href="/contacts">Контакты</a></footer>
-    <script src="/navigation.js"></script><script src="/exhibits.js" defer></script></body></html>`;
+    <script src="/navigation.js"></script><script src="/exhibits.js" defer></script><script src="/ambient.js" defer></script></body></html>`;
 }
 

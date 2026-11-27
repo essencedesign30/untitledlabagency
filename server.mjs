@@ -11,7 +11,17 @@ const assets = new Map([
   ['index.html', 'text/html; charset=utf-8'], ['main.css', 'text/css'],
   ['mail.svg', 'image/svg+xml'], ['wordmark.svg', 'image/svg+xml'], ['studio.png', 'image/png'],
   ['mercury-study.png','image/png'], ['un.svg','image/svg+xml'], ['editorial.css','text/css'],
-  ['exhibits.js','text/javascript'], ['navigation.js','text/javascript'], ['lab-orbit.js','text/javascript']
+  ['exhibits.js','text/javascript'], ['navigation.js','text/javascript'], ['lab-orbit.js','text/javascript'],
+  ['black.css','text/css'], ['mercury-three.js','text/javascript'], ['symbol.svg','image/svg+xml'],
+  ['work-gallery.js','text/javascript'],
+  ['art/expertise-folder.png','image/png'],
+  ['audio/bios-intro.wav','audio/wav'],
+  ['audio/soft-current.ogg','audio/ogg'], ['ambient.js','text/javascript'],
+  ...['obsidian','silhouette','resin','membrane','silver'].map(name => ['art/'+name+'.jpg','image/jpeg']),
+  ['fonts/cormorant-cyrillic.woff2','font/woff2'], ['fonts/cormorant-latin.woff2','font/woff2'],
+  ['fonts/ibm-plex-mono-regular.woff2','font/woff2'],
+  ...['three.module.js','three.core.js','MarchingCubes.js','SVGLoader.js','RoomEnvironment.js']
+    .map(name => ['vendor/'+name,'text/javascript'])
 ]);
 const services = Array.from((await readFile(join(dist, 'index.html'), 'utf8'))
   .matchAll(/<li><a href="\/#direction-[^"]+">([^<]+)<\/a><\/li>/g), match => match[1]);
@@ -60,6 +70,21 @@ createServer(async (req, res) => {
     const name = path ? path.slice(1) : 'index.html';
     if (req.method !== 'GET' || !assets.has(name)) return res.writeHead(404).end();
     const contents = await readFile(join(dist, name));
-    res.writeHead(200, { 'Content-Type': assets.get(name), 'Cache-Control': 'no-cache' }).end(contents);
+    const headers = { 'Content-Type': assets.get(name), 'Cache-Control': 'no-cache', 'Content-Length': contents.length };
+    if (assets.get(name).startsWith('audio/')) {
+      headers['Accept-Ranges']='bytes';
+      if (req.headers.range) {
+        const match=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
+        let start=0,end=contents.length-1;
+        if (!match || !(match[1] || match[2])) return res.writeHead(416,{'Content-Range':'bytes */'+contents.length}).end();
+        if (match[1]) { start=Number(match[1]); if (match[2]) end=Math.min(end,Number(match[2])); }
+        else start=Math.max(0,contents.length-Number(match[2]));
+        if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start>end) return res.writeHead(416,{'Content-Range':'bytes */'+contents.length}).end();
+        headers['Content-Range']=`bytes ${start}-${end}/${contents.length}`;
+        headers['Content-Length']=end-start+1;
+        return res.writeHead(206,headers).end(contents.subarray(start,end+1));
+      }
+    }
+    res.writeHead(200,headers).end(contents);
   } catch { res.writeHead(500).end(); }
 }).listen(Number(process.env.PORT || 4178), '127.0.0.1');
