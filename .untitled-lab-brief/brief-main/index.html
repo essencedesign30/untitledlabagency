@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Бриф проекта — cloud</title>
-<link rel="icon" href="assets/cloud-sign.svg" type="image/svg+xml">
+<title>Бриф проекта — UNTITLED LAB</title>
+<link rel="icon" href="assets/untitled-lab-sign.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/montserrat-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="styles.css">
@@ -138,7 +138,7 @@ details.sub-d > .inner { padding: 6px 0 4px 18px; border-left: 1px solid var(--l
 
 <header class="top">
   <div class="wrap top__inner">
-    <a class="logo" href="#top" aria-label="cloud, к началу"><svg aria-hidden="true" focusable="false" viewBox="0 0 5969.67 696.929" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <a class="logo" href="#top" aria-label="UNTITLED LAB, к началу"><svg aria-hidden="true" focusable="false" viewBox="0 0 5969.67 696.929" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g>
 <path d="M0 348.466C0 397.885 15.2056 428.296 54.4869 463.776L257.229 642.442C296.51 677.922 335.791 696.929 395.347 696.929H1064.39V557.544H245.824C195.139 557.544 152.056 516.996 152.056 466.31V230.623C152.056 179.937 195.139 139.389 245.824 139.389H818.57C869.256 139.389 912.338 179.937 912.338 230.623V418.159H1064.39V348.466C1064.39 299.048 1049.19 268.637 1009.91 233.157L807.166 54.4907C767.885 19.0109 728.603 0.00384521 669.048 0.00384521H395.347C335.791 0.00384521 296.51 20.278 257.229 54.4907L54.4869 233.157C15.2056 267.37 0 299.048 0 348.466Z" fill="currentColor"/>
 <path d="M1588.38 696.929V557.544H1378.04C1327.35 557.544 1284.27 516.996 1284.27 466.31V0.00384521H1132.21V316.788C1132.21 376.343 1151.22 414.357 1186.7 454.906L1376.77 642.442C1417.32 677.922 1455.33 696.929 1514.89 696.929H1588.38Z" fill="currentColor"/>
@@ -398,7 +398,7 @@ details.sub-d > .inner { padding: 6px 0 4px 18px; border-left: 1px solid var(--l
 
 <footer class="footer">
   <div class="wrap footer__inner">
-    <p class="footer__copy">© cloud, <span id="year">2026</span></p>
+    <p class="footer__copy">© UNTITLED LAB, <span id="year">2026</span></p>
   </div>
 </footer>
 
@@ -558,7 +558,7 @@ document.getElementById('btnDownload').addEventListener('click', () => {
 
 // 6. Ориентировочный калькулятор: считает по выбранным опциям, без пакетов.
 // Цены берутся из pricing.js — единого источника для сайта и брифа.
-const { PRICE, BUNDLE, FIRST, PROMO, MAX_DISCOUNT, RUSH } = window.CLOUD_PRICING;
+const { PRICE, BUNDLE, FIRST, PROMO, MAX_DISCOUNT, RUSH } = window.UNTITLED_LAB_PRICING;
 let promoApplied = '';
 
 const fmt = n => Math.round(n).toLocaleString('ru-RU') + ' ₽';
@@ -753,7 +753,7 @@ document.getElementById('promo').addEventListener('keydown', e => {
     btn.disabled = true;
     btn.textContent = 'Отправляем…';
     statusEl.textContent = '';
-    window.cloudSendLead(payload)
+    window.untitledLabSendLead(payload)
       .then(r => {
         if (r && r.demo) {
           const output = document.getElementById('out');

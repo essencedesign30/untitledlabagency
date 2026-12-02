@@ -656,7 +656,7 @@ document.getElementById('btnDownload').addEventListener('click', () => {
 
 // 6. Ориентировочный калькулятор: считает по выбранным опциям, без пакетов.
 // Цены берутся из pricing.js — единого источника для сайта и брифа.
-const { PRICE, BUNDLE, FIRST, PROMO, MAX_DISCOUNT, RUSH } = window.CLOUD_PRICING;
+const { PRICE, BUNDLE, FIRST, PROMO, MAX_DISCOUNT, RUSH } = window.UNTITLED_LAB_PRICING;
 let promoApplied = '';
 
 const fmt = n => Math.round(n).toLocaleString('ru-RU') + ' ₽';
@@ -851,7 +851,7 @@ document.getElementById('promo').addEventListener('keydown', e => {
     btn.disabled = true;
     btn.textContent = 'Отправляем…';
     statusEl.textContent = '';
-    window.cloudSendLead(payload)
+    window.untitledLabSendLead(payload)
       .then(r => {
         if (r && r.demo) {
           const output = document.getElementById('out');

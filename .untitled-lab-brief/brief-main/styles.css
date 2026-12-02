@@ -1,4 +1,4 @@
-/* cloud — «Прогноз»: светлое синоптическое небо, цена как погода.
+/* UNTITLED LAB — бриф: светлое синоптическое небо, цена как погода.
    Montserrat: заголовки 600, крупные цифры и описания 200. */
 
 :root {
@@ -203,7 +203,7 @@ html { scrollbar-color: #c3d3d8 transparent; }
 .day__name { margin-top: 0; font-size: clamp(24px, 2.4vw, 32px); line-height: 1.1; font-weight: 600; letter-spacing: -0.03em; }
 .day__text { margin-top: 12px; font-size: 17px; font-weight: 200; line-height: 1.5; max-width: 30ch; }
 
-/* Почему cloud: показания */
+/* О проекте UNTITLED LAB: показания */
 .band { position: relative; overflow: hidden; padding: var(--section-y) 0; background: linear-gradient(170deg, #ffffff 0%, #eef8fa 30%, var(--sky-1) 100%); }
 .band > .wrap { position: relative; }
 .reasons { border-top: 1px solid var(--line-strong); }

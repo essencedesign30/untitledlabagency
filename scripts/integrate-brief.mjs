@@ -1,7 +1,7 @@
 import { readFile, writeFile, copyFile, mkdir } from 'node:fs/promises';
 import { pageLoadingHead, pageLoadingBody } from '../page-loading.mjs';
 
-const source = new URL('../.cloud-brief-source/cloud-brief-main/', import.meta.url);
+const source = new URL('../.untitled-lab-brief/brief-main/', import.meta.url);
 const target = new URL('../dist/', import.meta.url);
 await mkdir(new URL('brief-assets/fonts/', target), { recursive: true });
 for (const name of ['config.js', 'pricing.js', 'send-lead.js', 'fonts.css', 'styles.css']) {
@@ -12,7 +12,7 @@ for (const name of ['montserrat-cyrillic.woff2', 'montserrat-latin-ext.woff2', '
 }
 let html = await readFile(new URL('index.html', source), 'utf8');
 const i18n = await readFile(new URL('../dist/i18n.js', import.meta.url), 'utf8');
-html = html.replace('<title>Бриф проекта — cloud</title>', '<title>Бриф и расчёт — UNTITLED LAB</title>');
+html = html.replace('<title>Бриф проекта — UNTITLED LAB</title>', '<title>Бриф и расчёт — UNTITLED LAB</title>');
 html = html.replace(/<link rel="icon"[^>]+>/, '');
 html = html.replace(/<link rel="preload"[^>]+>/, '');
 html = html.replace('href="fonts.css"', 'href="/brief-assets/fonts.css"');

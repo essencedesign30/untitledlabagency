@@ -1,1 +1,1 @@
-window.CLOUD_CONFIG = { botEndpoint: '', sheetEndpoint: '' };
+window.UNTITLED_LAB_CONFIG = { botEndpoint: '', sheetEndpoint: '' };

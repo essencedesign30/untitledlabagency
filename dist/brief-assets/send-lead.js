@@ -2,7 +2,7 @@
 // Адреса задаются в config.js: botEndpoint и sheetEndpoint.
 (function () {
   'use strict';
-  var CFG = window.CLOUD_CONFIG || {};
+  var CFG = window.UNTITLED_LAB_CONFIG || {};
 
   function toSheet(p) {
     var d = new URLSearchParams();
@@ -39,7 +39,7 @@
     CFG = Object.assign({}, CFG, { botEndpoint: '' });
   }
 
-  window.cloudSendLead = function (payload) {
+  window.untitledLabSendLead = function (payload) {
     if (!CFG.botEndpoint && !CFG.sheetEndpoint) return Promise.resolve({ demo: true });
     if (CFG.botEndpoint) {
       if (CFG.sheetEndpoint) toSheet(payload).catch(function () {}); // таблица как резервная копия, ошибки не важны

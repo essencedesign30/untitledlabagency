@@ -1,6 +1,6 @@
 // Единый источник цен для сайта (index.html) и брифа (brief.html).
 // Все цифры — ориентиры. Меняйте их только здесь, чтобы сайт и бриф не расходились.
-window.CLOUD_PRICING = {
+window.UNTITLED_LAB_PRICING = {
   PRICE: {
     lp:    { base: 35000, multiBase: 120000, multiPages6: 60000, multiPages11: 150000, sales: 20000, customDesign: 15000, botLink: 8000, analytics: 12000, includedBlocks: 6, extraBlock: 2500 },
     bot:   { base: 18000, payments: 27000, account: 27000, crm: 35000 },
