@@ -7,13 +7,18 @@
   <script>document.documentElement.classList.add('intro-active');</script>
   <link rel="stylesheet" href="/main.css">
   <link rel="stylesheet" href="/editorial.css">
+  <link rel="stylesheet" href="/black.css">
+  <link rel="stylesheet" href="/process.css">
+  <script type="importmap">{"imports":{"three":"/vendor/three.module.js"}}</script>
 </head>
 <body>
   <div class="cursor-ring" aria-hidden="true" hidden></div>
   <div class="intro" role="status" aria-label="Загрузка сайта">
+    <audio class="intro-audio" src="/audio/bios-intro.wav" preload="auto"></audio>
     <div class="intro-card">
       <canvas class="flask-model" width="640" height="720" aria-hidden="true"></canvas>
     </div>
+    <button class="intro-sound" type="button" aria-pressed="false">Включить звук</button>
   </div>
   <script>
     const intro = document.querySelector('.intro');
@@ -22,13 +27,16 @@
     function animateFlask(canvas) {
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
-      ctx.scale(2,2);
+      const compactFlask=matchMedia('(max-width:700px), (pointer:coarse)').matches;
+      const flaskScale=compactFlask?1.2:2;
+      canvas.width=320*flaskScale;canvas.height=360*flaskScale;
+      ctx.setTransform(flaskScale,0,0,flaskScale,0,0);
       // Revolve each radius/height profile around the vertical axis.
       const faces = [];
       function vertex(radius, height, angle) {
         return [radius * Math.cos(angle), height, radius * Math.sin(angle)];
       }
-      function surface(profile, material, start = 0, arc = Math.PI * 2, segments = 64) {
+      function surface(profile, material, start = 0, arc = Math.PI * 2, segments = compactFlask?28:64) {
         for (let row = 1; row < profile.length; row++) {
           const [r0, y0] = profile[row - 1], [r1, y1] = profile[row];
           for (let i = 0; i < segments; i++) {
@@ -62,8 +70,11 @@
       toolMesh([[0,11],[7,3],[4,-5],[0,-12],[-5,-4],[-7,3]],3,1);
       toolMesh([[-9,9],[9,9],[9,5],[2,5],[2,-10],[-2,-10],[-2,5],[-9,5]],2,2);
       toolMesh([[-8,8],[8,8],[8,-8],[-8,-8]],5,3);
+      let lastFlaskFrame=0;
       function draw(now) {
         if (!canvas.isConnected) return;
+        if (!reducedMotion && now-lastFlaskFrame<1000/(compactFlask?24:30)) { requestAnimationFrame(draw); return; }
+        lastFlaskFrame=now;
         const turn = .4 + (now - enteredAt) * .0018;
         const c = Math.cos(turn), s = Math.sin(turn);
         const hue=(178+(now-enteredAt)*.085)%360;
@@ -122,23 +133,77 @@
       draw(enteredAt);
     }
     animateFlask(intro.querySelector('canvas'));
+    const introSound = intro.querySelector('audio');
+    const soundButton = intro.querySelector('.intro-sound');
+    let soundStarted = false, pageLoaded = false, opening = false, revealTimer = 0;
+    function fadeSound() {
+      const started = performance.now(), volume = introSound.volume;
+      function fade(now) {
+        introSound.volume = Math.min(1,volume*Math.max(0,Math.min(1,1-(now-started)/450)));
+        if (now-started<450 && !introSound.paused) requestAnimationFrame(fade);
+        else introSound.pause();
+      }
+      requestAnimationFrame(fade);
+    }
+    function openIntro() {
+      if (!intro.isConnected || opening) return;
+      opening = true;
+      fadeSound();
+      intro.addEventListener('transitionend', event => {
+        if (event.target === intro && event.propertyName === 'opacity') revealSite();
+      });
+      document.documentElement.classList.add('intro-revealing');
+      intro.classList.add('expanding');
+    }
+    function scheduleReveal() {
+      if (!pageLoaded || opening) return;
+      clearTimeout(revealTimer);
+      const soundRemaining = soundStarted ? Math.min(5000,Math.max(0,(introSound.duration-introSound.currentTime)*1000-450)) : 0;
+      const remaining = Math.max(0,1450-(performance.now()-enteredAt),Number.isFinite(soundRemaining)?soundRemaining:0);
+      revealTimer = setTimeout(openIntro,remaining);
+    }
+    async function playIntroSound(force = false) {
+      if (!intro.isConnected || opening || soundStarted || (document.hidden && !force)) return;
+      if (!force) { try { if (localStorage.getItem('untitled-lab-audio')==='off') return; } catch {} }
+      introSound.volume = .55;
+      try {
+        await introSound.play();
+        if (!intro.isConnected || opening) { introSound.pause(); return; }
+        soundStarted = true;
+        document.dispatchEvent(new CustomEvent('lab:audio-preference',{detail:{enabled:true}}));
+        soundButton.textContent = 'Выключить звук';
+        soundButton.setAttribute('aria-pressed','true');
+        scheduleReveal();
+      } catch { /* First visits can enable audio with the visible control. */ }
+    }
+    soundButton.addEventListener('click',() => {
+      if (!soundStarted) return void playIntroSound(true);
+      introSound.muted = !introSound.muted;
+      soundButton.textContent = introSound.muted ? 'Включить звук' : 'Выключить звук';
+      soundButton.setAttribute('aria-pressed',String(!introSound.muted));
+      document.dispatchEvent(new CustomEvent('lab:audio-preference',{detail:{enabled:!introSound.muted}}));
+    });
+    document.addEventListener('visibilitychange',() => { if (!document.hidden) playIntroSound(); });
+    playIntroSound();
     function revealSite() {
       if (!intro.isConnected) return;
+      clearTimeout(revealTimer);
+      introSound.pause();
       intro.remove();
       document.documentElement.classList.remove('intro-active','intro-revealing');
       document.getElementById('main')?.removeAttribute('inert');
+      requestAnimationFrame(() => {
+        try {
+          const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+          if (target) target.scrollIntoView({behavior:'instant',block:'start'});
+        } catch { /* Ignore malformed fragment URLs. */ }
+      });
       scheduleHeaderUpdate();
     }
     window.addEventListener('load', () => {
       if (reducedMotion) return revealSite();
-      setTimeout(() => {
-        if (!intro.isConnected) return;
-        intro.addEventListener('transitionend', event => {
-          if (event.target === intro && event.propertyName === 'opacity') revealSite();
-        });
-        document.documentElement.classList.add('intro-revealing');
-        intro.classList.add('expanding');
-      }, Math.max(0, 1450 - (performance.now() - enteredAt)));
+      pageLoaded = true;
+      scheduleReveal();
     }, { once: true });
     setTimeout(() => { if (intro.isConnected) revealSite(); }, 8000);
   </script>
@@ -154,7 +219,7 @@
                 <li><a href="/#direction-identity">Айдентика</a></li>
                 <li><a href="/#direction-branding">Брендинг</a></li>
                 <li><a href="/#direction-bots">Боты</a></li>
-                <li><a href="/#direction-mockups">3D-мокапы</a></li>
+                <li><a href="/#direction-applications">Разработка приложений</a></li>
               </ul>
             </div>
           </div>
@@ -189,10 +254,10 @@
             <div class="panel-clip">
               <div class="menu-links">
                 <a href="/#main">Главная</a>
-                <a href="/#laboratory">Дизайн Лаборатория</a>
+                <a href="/#laboratory">Экспертиза агентства</a>
                 <a href="/#work">Лучшие работы</a>
-                <a href="/#directions">Наши направления</a>
-                <a href="/#brief">Бриф</a>
+                <a href="/#process">Как мы работаем</a>
+                <a href="/brief">Бриф</a>
                 <a href="/studio">О студии</a>
                 <a href="/contacts">Контакты</a>
               </div>
@@ -202,30 +267,55 @@
       </div>
     </header>
     <div class="studio-cover">
-    <section class="hero" aria-label="UNTITLED LAB" data-header-surface="light">
+    <section class="hero" aria-label="UNTITLED LAB" data-header-surface="dark">
     <h1>
       <span class="headline-line"><span>МЫ СОЗДАЕМ ТО,</span></span>
       <span class="headline-line"><span>ЧТО ЕЩЕ ТОЛЬКО</span></span>
-      <span class="headline-line"><span>ПРЕДСТОИТ ОПРЕДЕЛИТЬ</span></span>
+      <span class="headline-line"><span>ПРЕДСТОИТ</span></span>
+      <span class="headline-line"><span>ОПРЕДЕЛИТЬ</span></span>
     </h1>
-    <p id="about">Независимое дизайн агентство, исследующее дизайн, цифровые технологии и визуальную культуру</p>
+    <p class="hero-slogan"><span>Ничто не окончательно.</span> Всё — предмет эксперимента.</p>
+    <p id="about"><span>Независимое дизайн агентство, исследующее дизайн,</span> <span>цифровые технологии и визуальную культуру</span></p>
+    <aside class="hero-notes" aria-label="Статус визуального эксперимента">
+      <p class="experiment-status"><span>VISUAL EXPERIMENT 001</span><span>PROCESS: ONGOING</span><span>STATUS: UNTITLED</span></p>
+      <svg class="experiment-barcode" viewBox="0 0 116 24" width="116" height="24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M0 0h2v24H0zm4 0h1v24H4zm3 0h3v24H7zm5 0h1v24h-1zm4 0h2v24h-2zm5 0h1v24h-1zm3 0h4v24h-4zm7 0h2v24h-2zm4 0h1v24h-1zm4 0h3v24h-3zm5 0h1v24h-1zm3 0h2v24h-2zm5 0h4v24h-4zm6 0h1v24h-1zm4 0h2v24h-2zm5 0h1v24h-1zm3 0h3v24h-3zm6 0h1v24h-1zm3 0h4v24h-4zm7 0h2v24h-2zm4 0h1v24h-1zm4 0h3v24h-3zm5 0h1v24h-1zm3 0h2v24h-2zm5 0h3v24h-3zm5 0h1v24h-1zm3 0h2v24h-2z"/></svg>
+    </aside>
     </section>
     </div>
-    <section class="lab-orbit" id="laboratory" aria-labelledby="lab-heading" data-header-surface="light">
+    <section class="lab-orbit" id="laboratory" aria-labelledby="lab-heading" data-header-surface="dark">
       <div class="lab-orbit-hold">
       <div class="lab-orbit-panel">
       <div class="lab-intro">
-        <h2 id="lab-heading">Дизайн Лаборатория</h2>
-        <div class="mercury-dock" aria-hidden="true"></div>
-        <p class="lab-description" aria-live="polite">Форма букв, ритм набора и движение знака. Создаём язык, по которому бренд узнают ещё до того, как прочтут название.</p>
+        <h2 id="lab-heading">Экспертиза агентства</h2>
+        <div class="mercury-dock"></div>
       </div>
-      <div class="lab-stage" role="group" aria-label="Направления лаборатории">
-        <div class="lab-track" aria-hidden="true"></div>
-        <button type="button" class="lab-node" aria-pressed="true"><canvas aria-hidden="true"></canvas><span>Айдентика</span></button>
-        <button type="button" class="lab-node" aria-pressed="false"><canvas aria-hidden="true"></canvas><span>Брендинг</span></button>
-        <button type="button" class="lab-node" aria-pressed="false"><canvas aria-hidden="true"></canvas><span>3D-объекты</span></button>
-        <button type="button" class="lab-node" aria-pressed="false"><canvas aria-hidden="true"></canvas><span>Боты</span></button>
-      </div>
+      <div class="lab-stage" role="group" aria-label="Экспертиза агентства: папка с направлениями">
+        <span class="service-anchor" id="direction-branding" aria-hidden="true"></span>
+        <span class="service-anchor" id="direction-identity" aria-hidden="true"></span>
+        <span class="service-anchor" id="direction-applications" aria-hidden="true"></span>
+        <span class="service-anchor" id="direction-bots" aria-hidden="true"></span>
+        <div class="folder-caption" aria-live="polite">
+          <h3>Брендинг</h3>
+          <p class="lab-description">Находим идею бренда и переводим её в позиционирование, голос и дизайн. Помогаем говорить с аудиторией последовательно и узнаваемо.</p>
+        </div>
+        <div class="lab-folder" aria-hidden="true">
+          <svg class="folder-back" viewBox="-250 0 1480 724"><image href="/art/expertise-artifact.png" width="2172" height="724"/></svg>
+          <svg class="folder-light" viewBox="-250 0 1480 724">
+            <defs><radialGradient id="folder-light"><stop stop-color="currentColor" stop-opacity=".85"/><stop offset=".42" stop-color="currentColor" stop-opacity=".36"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient></defs>
+            <path d="M186 112 Q485 82 791 88 L795 109 Q485 100 180 142Z" fill="#08090a"/>
+            <ellipse cx="490" cy="111" rx="290" ry="66" fill="url(#folder-light)"/>
+          </svg>
+          <svg class="folder-front" viewBox="-250 0 1480 724">
+            <defs><clipPath id="folder-front-clip"><path d="M178 130 L425 126 Q444 127 450 104 L793 98 L805 315 L2172 315 L2172 724 L0 724 L0 470 L176 470Z"/></clipPath></defs>
+            <image href="/art/expertise-artifact.png" width="2172" height="724" clip-path="url(#folder-front-clip)"/>
+            <path class="folder-rim" d="M182 128 L425 125 Q444 126 450 103 L790 98"/>
+          </svg>
+        </div>
+        <button class="folder-trigger" type="button" aria-label="Повторить появление иконок из папки"></button>
+        <button type="button" class="lab-node" hidden aria-pressed="false"><canvas aria-hidden="true"></canvas><span>Айдентика</span></button>
+        <button type="button" class="lab-node" aria-pressed="true"><canvas aria-hidden="true"></canvas><span>Брендинг</span></button>
+        <button type="button" class="lab-node" hidden aria-pressed="false"><canvas aria-hidden="true"></canvas><span>Разработка приложений</span></button>
+        <button type="button" class="lab-node" hidden aria-pressed="false"><canvas aria-hidden="true"></canvas><span>Боты</span></button>
       <div class="lab-controls">
         <button type="button" data-step="-1" aria-label="Предыдущее направление">←</button>
         <span class="lab-count" aria-hidden="true">01 / 04</span>
@@ -233,428 +323,131 @@
       </div>
       </div>
       </div>
-      <div class="lab-features" aria-label="Направления на переднем плане" role="group"></div>
-    </section>
-    <button class="reaction" type="button" aria-label="Твёрдая форма ртути" aria-pressed="false">
-      <canvas aria-hidden="true"></canvas>
-    </button>
-    <script>
-    (() => {
-      const control = document.querySelector('.reaction');
-      let canvas = control.querySelector('canvas');
-      const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: false, antialias: true, depth: false });
-      const drops=[[-1.5,.05,.81],[-.42,.26,.72],[.73,-.09,.69],[1.8,.20,.48],[2.65,.58,.23],[-2.75,-.33,.16],[.1,.98,.17]];
-      // Original paths from download.svg.
-      const monogram=new Path2D('M 150 180 C 172 180 190 198 190 220 L 190 420 C 190 445 174 455 174 480 C 174 505 190 515 190 540 C 190 572 225 590 275 590 L 445 590 C 495 590 530 572 530 540 C 530 515 546 505 546 480 C 546 455 530 445 530 420 L 530 220 C 530 198 548 180 570 180 C 592 180 610 198 610 220 L 610 420 C 610 445 594 455 594 480 C 594 505 610 515 610 540 C 610 620 556 670 490 670 L 230 670 C 164 670 110 620 110 540 C 110 515 126 505 126 480 C 126 455 110 445 110 420 L 110 220 C 110 198 128 180 150 180 Z M 760 180 L 800 180 C 822 180 840 198 840 220 C 840 270 880 310 930 310 C 958 310 980 332 980 360 C 980 410 1020 450 1070 450 C 1098 450 1120 472 1120 500 L 1120 540 C 1120 560 1130 560 1130 540 L 1130 220 C 1130 198 1148 180 1170 180 C 1192 180 1210 198 1210 220 L 1210 630 C 1210 652 1192 670 1170 670 L 1125 670 C 1103 670 1085 652 1085 630 C 1085 577 1043 535 990 535 C 968 535 950 517 950 495 C 950 442 908 400 855 400 C 827 400 810 378 810 350 C 810 322 800 322 800 350 L 800 630 C 800 652 782 670 760 670 C 738 670 720 652 720 630 L 720 220 C 720 198 738 180 760 180 Z');
-      const symbol=new Path2D();
-      symbol.addPath(new Path2D('M172.5,13.3 195.5,13.17 212.5,15.23 226.5,18.17 236.5,21.07 258.5,29.3 278.5,39.3 299.5,52.17 318.5,66.04 336.5,81.5 358.92,104.5 373.92,122.5 387.83,141.5 406.83,171.5 419.5,195.5 429.83,219.5 437.77,243.5 442.61,261.5 446.61,280.5 449.93,305.5 450.83,320.5 450.83,333.5 448.77,357.5 444.7,377.5 437.93,398.5 429.7,416.5 417.96,434.5 412.5,441 404.5,449 394.5,456.96 383.5,463.83 371.5,470 358.5,474.83 345.5,477.7 337.5,478.7 315.5,479.16 297.5,477.83 279.5,474.5 267.5,471.3 261.53,470.5 251.5,471.07 234.5,473.7 223.5,474.16 206.5,473.77 193.5,471.83 167.5,465.7 148.5,459.7 130.5,452 113.5,442.7 96.5,431 80.5,417.5 69.5,406.5 55.17,389.5 43.07,371.5 31.5,349.5 24.03,330.5 18.39,310.5 16.07,298.5 14.3,284.5 13.5,263.5 15.23,238.5 19.12,217.5 25.3,196.5 32.3,179.5 39.07,165.5 50.88,147.5 54.93,139.5 56.77,133.5 59.39,119.5 63.3,104.5 69.3,88.5 74.07,78.5 83.3,63.5 91.5,53 104.5,40.08 119.5,29.17 133.5,22.17 145.5,18.07 157.5,15.23ZM180.5,19.5 200.5,20.16 213.5,22.16 233.5,27.39 249.5,33.3 264.5,40.16 282.5,50.12 304.5,65.04 313.5,72.17 317.83,76.5 318.93,78.5 318.5,79.61 314.5,79.77 288.5,69.23 267.5,63.3 249.5,59.3 233.5,57.07 212.5,57 196.5,59.07 179.5,62.23 163.5,66.3 151.5,70.17 137.5,76 109.5,91 102.5,93.83 98.5,94.7 93.49,94.5 89.5,92.96 86.96,90.5 85,86.5 84.3,80.5 85.39,75.5 87.16,71.5 91.04,65.5 96.5,59 106.5,49 113.5,43.16 128.5,33.5 139.5,28.22 145.5,26.03 163.5,21.3ZM211.5,66.5 228.5,66.3 249.5,68.16 269.5,72.16 289.5,78.3 303.5,84.07 317.5,91.07 335.5,102.3 352.5,115.5 369.5,132 376.83,140.5 387.88,155.5 397.5,171.5 404.7,186.5 410.83,202.5 416.83,225.5 419.7,243.5 420.93,260.5 420.83,273.5 419.83,286.5 416.83,305.5 413.61,318.5 407.7,336.5 399.93,354.5 389.93,372.5 381,385.5 367.88,401.5 356.5,412.92 344.5,422.96 330.5,432.83 308.5,444.83 289.5,452.97 273.5,457.93 267.5,458.88 260.5,458.7 255.5,457.61 248.5,454.93 225.5,442.93 209.5,432.7 193.5,420.96 173.5,403.92 156,386.5 141.04,369.5 130.08,355.5 118.17,338.5 106,318.5 95,297.5 88.17,282.5 80.17,261.5 74.22,242.5 69.12,222.5 65.12,200.5 63.3,182.5 62.5,164.53 63.16,151.5 65.3,143.5 69.04,136.5 73.5,130.61 82.5,121.5 97.5,109.23 111.5,99.16 128.5,89.16 143.5,82.16 162.5,75.16 176.5,71.39 194.5,68.07ZM48.5,169 50.5,168.77 52.5,169.5 53.83,171.5 54.7,174.5 56.12,193.5 59.07,212.5 64.23,235.5 71.07,258.5 76.17,272.5 84.17,291.5 100.17,322.5 112.17,342.5 122.17,357.5 139.08,379.5 151.5,393.5 163.5,405.5 195.08,432.5 198.83,436.5 201,440.5 201.88,443.5 201.97,447.5 200.5,452.5 197.5,456.5 191.5,459.93 187.5,460.7 182.5,460.7 171.5,458.7 162.5,456.17 146.5,450.77 125.5,440.88 106.5,428.93 93.5,418.88 84.5,410.92 68.08,393.5 55.23,376.5 44.5,358.5 38.17,345.5 34.17,335.5 27.03,312.5 23.16,292.5 21.3,269.5 22.22,246.5 26.16,222.5 33.16,198.5 37.3,187.5 42.3,176.5 45.5,171.5ZM425.5,332.22 430.5,332.16 433.5,333.16 436.5,335.5 438.7,338.5 440.77,346.5 440.7,356.5 437.7,374.5 432.7,391.5 428.7,401.5 423.7,411.5 414.83,425.5 403.92,438.5 394.5,446.88 381.5,455.83 372.5,460.5 359.5,465.7 343.5,469.93 327.5,471.7 322.5,471.3 317.5,470.83 313.5,469.7 309.5,467 307.07,462.5 307.22,459.5 308.5,456.75 314.5,451.04 333.5,439.61 348.5,428.96 360.5,418.92 376,403.5 386.93,390.5 396.83,376.5 406.7,359.5 416.04,339.5 419.5,335.3 422.5,333.16Z'), new DOMMatrix([1.2,0,0,1.2,382,130]));
-      let isSymbol=false;
-      const vertex = 'attribute vec2 position;void main(){gl_Position=vec4(position,0.,1.);}';
-      const fragment = `
-        precision highp float;
-        uniform vec2 resolution;
-        uniform float originY;
-        uniform vec2 offsets[7];
-        uniform float phase;
-        uniform float solidity;
-        uniform vec2 letterAngles;
-        uniform vec3 interaction;
-        uniform sampler2D outline;
-        uniform bool singleShape;
-        float merge(float a,float b,float k){
-          float h=max(k-abs(a-b),0.)/k;
-          return min(a,b)-h*h*k*.25;
-        }
-        float drop(vec3 p,vec3 center,vec3 radii,vec2 shift){
-          center.xy=(center.xy+shift)*(1.-.62*solidity);
-          return (length((p-center)/radii)-1.)*min(radii.x,min(radii.y,radii.z));
-        }
-        float field(vec3 p){
-          float emblem=0.;
-          if(solidity>0.){
-            vec3 q=p;
-            q.y-=.09*sin(phase*2.);
-            float pivot=singleShape?0.:(q.x<0.?-1.12:1.12);
-            q.x-=pivot;
-            float yaw=.21+.08*sin(phase*1.5)+(singleShape || pivot<0.?letterAngles.x:letterAngles.y);
-            q.xz=mat2(cos(yaw),-sin(yaw),sin(yaw),cos(yaw))*q.xz;
-            q.x+=pivot;
-            q.yz=mat2(.993,-.118,.118,.993)*q.yz;
-            // Cut the extrusion with oblique planes. Each slab keeps its own rigid surface.
-            float fracture=-10.;
-            if(interaction.z>.001){
-              vec2 grid=vec2(q.x+.34*q.y,q.y-.23*q.x);
-              vec2 stepSize=vec2(.48,.43);
-              vec2 cell=floor(grid/stepSize);
-              vec2 center=(cell+.5)*stepSize;
-              vec2 localCenter=vec2(center.x-.34*center.y,center.y+.23*center.x)/1.0782;
-              vec2 screenCenter=vec2(pivot+(localCenter.x-pivot)*cos(yaw),localCenter.y);
-              float strength=interaction.z*(1.-smoothstep(.18,1.2,distance(screenCenter,interaction.xy)));
-              if(strength>.001){
-                vec2 cellOffset=grid-center;
-                float seed=sin(dot(cell,vec2(37.1,15.7)));
-                vec2 cut=abs(cellOffset)-stepSize*.5+.044*strength;
-                // Fade internal cuts below the bevel before the solid rejoins.
-                fracture=max(cut.x,cut.y)-.22*(1.-smoothstep(0.,.28,strength));
-                q.z-=strength*(.09+.23*seed);
-                float tilt=strength*seed*.29;
-                q.yz=mat2(cos(tilt),-sin(tilt),sin(tilt),cos(tilt))*
-                     (q.yz-vec2(localCenter.y,0.))+vec2(localCenter.y,0.);
-              }
-            }
-            vec2 uv=vec2(.5+q.x/4.8,.5-q.y/2.4);
-            float contour=(texture2D(outline,clamp(uv,0.,1.)).r-.5)*.96;
-            contour+=length((uv-clamp(uv,0.,1.))*vec2(4.8,2.4));
-            float crown=.035*(1.-smoothstep(.0,.13,-contour));
-            float bevel=singleShape?.016:.068;
-            vec2 edge=vec2(contour+bevel,abs(q.z)-(singleShape?.075:.145)+crown+.022*q.x*q.x);
-            emblem=length(max(edge,0.))+min(max(edge.x,edge.y),0.)-bevel;
-            emblem=max(emblem,fracture)*.8;
-            if(solidity>=1.)return emblem;
-          }
-          float t=phase;
-          float a=drop(p,vec3(-1.5,.05+.10*sin(t),.12),vec3(.94,.65,.72),offsets[0]);
-          a=merge(a,drop(p,vec3(-.42,.26,0.),vec3(.68,.77,.66),offsets[1]),.38);
-          a=merge(a,drop(p,vec3(.73,-.09+.12*cos(t),.32),vec3(.82,.62,.85),offsets[2]),.32);
-          a=merge(a,drop(p,vec3(1.8,.20+.14*sin(t+.8),-.14),vec3(.5,.48,.48),offsets[3]),.30);
-          a=merge(a,drop(p,vec3(2.65,.58+.10*sin(t),.18),vec3(.23),offsets[4]),.22);
-          a=merge(a,drop(p,vec3(-2.75,-.33+.08*cos(t),.32),vec3(.16),offsets[5]),.20);
-          a=merge(a,drop(p,vec3(.1,.98+.06*sin(t),-.22),vec3(.17),offsets[6]),.22);
-          return mix(a,emblem,solidity);
-        }
-        vec3 reflection(vec3 r){
-          float horizon=r.y+.09*r.x+.045*sin(5.*r.x);
-          vec3 silver=mix(vec3(.576),vec3(.718),(1.-smoothstep(-.12,.85,horizon)));
-          float band=1.-smoothstep(.035,.23,abs(horizon+.21));
-          silver=mix(silver,vec3(.616),band*.76);
-          float dark=1.-smoothstep(.035,.14,abs(horizon+.52));
-          silver=mix(silver,vec3(.067),dark*.94);
-          float lower=smoothstep(.52,.94,-horizon);
-          silver=mix(silver,vec3(.263),lower*.8);
-          float reflectionPanel=(1.-smoothstep(.20,.38,abs(r.x-.11)))*lower;
-          silver=mix(silver,vec3(.067),reflectionPanel*.88);
-          float window=exp(-pow(abs(horizon-.09)/.105,2.)-pow(abs(r.x+.32)/.77,2.));
-          silver=mix(silver,vec3(.992),window);
-          float side=exp(-pow(abs(r.x+.81)/.09,2.)-pow(abs(r.y-.24)/.55,2.));
-          return mix(silver,vec3(.969),side*.96);
-        }
-        void main(){
-          float pixel=max(5.5/resolution.y,7./resolution.x);
-          vec2 p=(gl_FragCoord.xy-resolution*vec2(.5,1.-originY))*pixel;
-          vec3 point=vec3(p,2.), closest=point;
-          float nearest=10.;
-          for(int i=0;i<84;i++){
-            float d=field(point);
-            if(d<nearest){nearest=d;closest=point;}
-            if(d<pixel*.06 || point.z< -1.45)break;
-            point.z-=max(pixel*.36,d*.95);
-          }
-          if(nearest>=pixel)discard;
-          vec2 e=vec2(mix(.003,.014,solidity),0.);
-          vec3 normal=normalize(vec3(field(closest+e.xyy)-field(closest-e.xyy),
-                                     field(closest+e.yxy)-field(closest-e.yxy),
-                                     field(closest+e.yyx)-field(closest-e.yyx)));
-          float coverage=1.-smoothstep(pixel*.06,pixel,nearest);
-          vec3 r=reflect(vec3(0.,0.,-1.),normal);
-          float brushed=dot(normal,normalize(vec3(-.26,.68,.69)));
-          float sheen=exp(-8.*pow(abs(brushed-.6-.16*sin(closest.x*1.65)),2.));
-          float satin=.34+.23*brushed+.29*sheen;
-          gl_FragColor=vec4(mix(reflection(r),vec3(satin),solidity*.24),coverage);
-        }`;
-      let paint;
-      if (gl) {
-        const program = gl.createProgram();
-        for (const [type, source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]) {
-          const shader = gl.createShader(type);
-          gl.shaderSource(shader,source); gl.compileShader(shader); gl.attachShader(program,shader);
-        }
-        gl.linkProgram(program);
-        if (gl.getProgramParameter(program,gl.LINK_STATUS)) {
-          gl.useProgram(program);
-          gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
-          gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
-          const position=gl.getAttribLocation(program,'position');
-          gl.enableVertexAttribArray(position); gl.vertexAttribPointer(position,2,gl.FLOAT,false,0,0);
-          const uniform = name => gl.getUniformLocation(program,name);
-          const material=uniform('solidity');
-          const angles=uniform('letterAngles'), interaction=uniform('interaction');
-          function makeOutline(path){
-            // Signed distance to the SVG paths, used for the solid's walls and bevels.
-            const mask=document.createElement('canvas');
-            mask.width=640; mask.height=320;
-            const maskCtx=mask.getContext('2d');
-            maskCtx.setTransform(.5,0,0,.5,-10,-52.5);
-            maskCtx.fill(path,'evenodd');
-            const pixels=maskCtx.getImageData(0,0,640,320).data;
-            const inside=new Uint8Array(640*320);
-            const distance=new Float32Array(inside.length);
-            for(let i=0;i<inside.length;i++) inside[i]=pixels[4*i+3]>=128;
-            for(let i=0;i<inside.length;i++){
-              const edge=(i%640 && inside[i]!==inside[i-1]) || (i>=640 && inside[i]!==inside[i-640]) ||
-                (i%640<639 && inside[i]!==inside[i+1]) || (i+640<inside.length && inside[i]!==inside[i+640]);
-              distance[i]=edge ? .5 : 10000;
-            }
-            for(const step of [1,-1]){
-              for(let i=step===1?0:inside.length-1;i>=0 && i<inside.length;i+=step){
-                const col=i%640, row=i-640*step;
-                if(col-step>=0 && col-step<640) distance[i]=Math.min(distance[i],1+distance[i-step]);
-                if(row<0 || row>=inside.length)continue;
-                distance[i]=Math.min(distance[i],1+distance[row]);
-                if(col>0)distance[i]=Math.min(distance[i],Math.SQRT2+distance[row-1]);
-                if(col<639)distance[i]=Math.min(distance[i],Math.SQRT2+distance[row+1]);
-              }
-            }
-            const encoded=Uint8Array.from(distance,(d,i)=>Math.round(255*Math.max(0,Math.min(1,.5+(inside[i]?-d:d)/128))));
-            const texture=gl.createTexture();
-            gl.bindTexture(gl.TEXTURE_2D,texture);
-            for(const param of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D,param,gl.LINEAR);
-            for(const param of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D,param,gl.CLAMP_TO_EDGE);
-            gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,640,320,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,encoded);
-            return texture;
-          }
-          const outlines=[makeOutline(monogram),makeOutline(symbol)];
-          const singleShape=uniform('singleShape');
-          const size=uniform('resolution'), shift=uniform('offsets[0]'), time=uniform('phase'), origin=uniform('originY');
-          paint=(t,offsets)=>{
-            gl.viewport(0,0,canvas.width,canvas.height);
-            gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
-            gl.uniform2f(size,canvas.width,canvas.height);
-            gl.bindTexture(gl.TEXTURE_2D,outlines[Number(isSymbol)]);
-            gl.uniform1i(singleShape,Number(isSymbol));
-            gl.uniform1f(material,solidity);
-            gl.uniform2fv(angles,letterAngles); gl.uniform3f(interaction,x,y,fractureAmount);
-            gl.uniform1f(origin,originY); gl.uniform1f(time,t); gl.uniform2fv(shift,offsets);
-            gl.drawArrays(gl.TRIANGLES,0,3);
-          };
-        }
-      }
-      if (!paint) {
-        if(gl){const replacement=canvas.cloneNode(false);canvas.replaceWith(replacement);canvas=replacement;}
-        const ctx=canvas.getContext('2d');
-        paint=(t,offsets)=>{
-          const w=canvas.width,h=canvas.height,k=Math.min(w/7,h/5.5);
-          ctx.clearRect(0,0,w,h);
-          ctx.globalAlpha=1-solidity;
-          for(const [i,[cx,cy,r]] of drops.entries()){
-            const px=w/2+(cx+offsets[2*i])*k, py=h*originY-(cy+offsets[2*i+1]+.08*Math.sin(t+cx))*k;
-            const radius=r*k,gradient=ctx.createLinearGradient(px-radius*.1,py-radius,px+radius*.1,py+radius);
-            for(const [stop,col] of [[0,'#b7b7b7'],[.26,'#939393'],[.46,'#9d9d9d'],[.53,'#fdfdfd'],[.62,'#b7b7b7'],[.73,'#111111'],[.79,'#434343'],[1,'#939393']])gradient.addColorStop(stop,col);
-            ctx.fillStyle=gradient;ctx.beginPath();ctx.ellipse(px,py,radius,radius*(1-.33*Math.min(1,r/.91)),0,0,Math.PI*2);ctx.fill();
-          }
-          ctx.save();ctx.globalAlpha=solidity;ctx.translate(w/2,h*originY-.09*k*Math.sin(t*2));
-          ctx.scale(k*.00375,k*.00375);ctx.translate(-660,-425);
-          const satin=ctx.createLinearGradient(620,180,700,670);
-          for(const [stop,color] of [[0,'#777'],[.32,'#c8c8c8'],[.55,'#aaa'],[1,'#575757']]) satin.addColorStop(stop,color);
-          const shape=isSymbol?symbol:monogram;
-          if(solidity>0)for(let letter=0;letter<(isSymbol?1:2);letter++){
-            const pivot=isSymbol?660:(letter?965:360), angle=letterAngles[letter];
-            ctx.save();ctx.translate(pivot,0);ctx.scale(Math.cos(angle),1);ctx.translate(-pivot,0);
-            for(let row=0;row<6;row++)for(let col=0;col<6;col++){
-              const left=(isSymbol?380:(letter?700:90))+col*92, top=125+row*106;
-              const cx=left+46,cy=top+53;
-              const dx=(pivot+(cx-pivot)*Math.cos(angle)-660)*.00375-x;
-              const dy=(425-cy)*.00375-y;
-              const spread=fractureAmount*Math.max(0,1-Math.hypot(dx,dy)/1.2);
-              ctx.save();ctx.translate(cx+spread*15*Math.sign(dx),cy-spread*16*Math.sign(dy));
-              ctx.rotate(spread*.13*Math.sin(row+col));ctx.translate(-cx,-cy);
-              ctx.beginPath();ctx.rect(left,top,92,106);ctx.clip();
-              ctx.save();ctx.translate(6,5);ctx.fillStyle='#656565';ctx.fill(shape,'evenodd');ctx.restore();
-              ctx.fillStyle=satin;ctx.fill(shape,'evenodd');ctx.restore();
-            }
-            ctx.restore();
-          }
-          ctx.restore();ctx.globalAlpha=1;
-        };
-      }
-      const hero=document.querySelector('.hero');
-      let drag=null;
-      let solid=false, solidity=0, press=null, activate=false;
-      const letterAngles=new Float32Array(2);
-      let fractureAmount=0;
-      const offsets=new Float32Array(drops.length*2), velocity=new Float32Array(drops.length*2);
-      let x=0,y=0,target=0,visible=false,frame=0,phase=0,last=0;
-      function moveDrops(dt){
-        for(const [i,[cx,cy]] of drops.entries()){
-          const dx=cx-x, dy=cy-y, distance=Math.hypot(dx,dy);
-          const power=target*1.45*Math.exp(-distance*.58);
-          const angle=distance>.04?Math.atan2(dy,dx):i*2.4;
-          const desired=drag?.index===i ? [x-drag.dx-cx,y-drag.dy-cy] : [power*Math.cos(angle),power*Math.sin(angle)*1.6];
-          for(let axis=0;axis<2;axis++){
-            const j=i*2+axis;
-            if(motion.matches){offsets[j]=desired[axis];velocity[j]=0;continue;}
-            velocity[j]+=(desired[axis]-offsets[j])*78*dt;
-            velocity[j]*=Math.exp(-9*dt);
-            offsets[j]+=velocity[j]*dt;
-          }
-        }
-      }
-      const motion = matchMedia('(prefers-reduced-motion: reduce)');
-      const mobileRendering = matchMedia('(pointer: coarse)');
-      function render(now){
-        frame=0;
-        // Resizing clears the drawing buffer. Always redraw in the same frame.
-        const width=control.clientWidth, height=control.clientHeight;
-        const density=Math.min(devicePixelRatio || 1,mobileRendering.matches ? 1.5 : 2,2400/Math.max(1,width));
-        const pixelsX=Math.max(1,Math.round(width*density));
-        const pixelsY=Math.max(1,Math.round(height*density));
-        if(canvas.width!==pixelsX) canvas.width=pixelsX;
-        if(canvas.height!==pixelsY) canvas.height=pixelsY;
-        const delta=Math.min(50,now-last); last=now;
-        moveDrops(delta/1000);
-        const step=motion.matches?1:delta/680;
-        solidity=solid?Math.min(1,solidity+step):Math.max(0,solidity-step);
-        const fractureTarget=solid && target ? 1 : 0;
-        fractureAmount+=(fractureTarget-fractureAmount)*(motion.matches?1:1-Math.exp(-delta/155));
-        if(!motion.matches)phase+=delta*.00065;
-        paint(phase,offsets);
-        if(visible && !motion.matches && !document.hidden)frame=requestAnimationFrame(render);
-      }
-      function refresh(){if(visible && !frame && !document.hidden)frame=requestAnimationFrame(render);}
-      const dock=document.querySelector('.mercury-dock');
-      const labHeading=document.querySelector('#lab-heading');
-      let originY=.65, layoutFrame=0;
-      function smooth(value){
-        const t=Math.max(0,Math.min(1,value));
-        return t*t*(3-2*t);
-      }
-      function placeMercury(){
-        layoutFrame=0;
-        const start=hero.getBoundingClientRect(), end=dock.getBoundingClientRect();
-        const heading=labHeading.getBoundingClientRect();
-        const stop=Math.max(1,scrollY+heading.top+heading.height/2-innerHeight*.5);
-        const progress=Math.min(1,Math.max(0,scrollY/stop));
-        const shrink=smooth(progress/.87), land=smooth((progress-.65)/.35);
-        const width=start.width+(end.width-start.width)*shrink;
-        const height=start.height+(end.height-start.height)*shrink;
-        originY=.65-.15*smooth(progress/.36);
-        const landingY=scrollY+end.top+end.height/2-stop;
-        const cx=start.left+start.width/2+(end.left+end.width/2-start.left-start.width/2)*land;
-        const cy=progress<1 ? start.height*.65+(landingY-start.height*.65)*smooth(progress) :
-          end.top+end.height/2;
-        control.style.width=width+'px';
-        control.style.height=height+'px';
-        control.style.transform='translate3d('+(cx-width/2)+'px,'+(cy-height*originY)+'px,0)';
-        refresh();
-      }
-      function queuePlacement(){if(!layoutFrame)layoutFrame=requestAnimationFrame(placeMercury);}
-      new ResizeObserver(queuePlacement).observe(dock.parentElement);
-      addEventListener('scroll',queuePlacement,{passive:true});
-      addEventListener('resize',queuePlacement);
-      addEventListener('pageshow',queuePlacement);
-      new ResizeObserver(queuePlacement).observe(document.querySelector('main'));
-      placeMercury();
-      new ResizeObserver(refresh).observe(control);
-      new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;refresh();}).observe(control);
-      function repel(event){
-        if(press && Math.hypot(event.clientX-press.x,event.clientY-press.y)>6) activate=false;
-        const b=control.getBoundingClientRect(), k=Math.min(b.width/7,b.height/5.5);
-        x=(event.clientX-b.left-b.width*.5)/k;
-        y=(b.top+b.height*originY-event.clientY)/k;
-        if(press?.letter!=null && !activate){
-          letterAngles[press.letter]=press.angle+(event.clientX-press.x)/k*1.85;
-        }
-        target=1;refresh();
-      }
-      function release(){drag=null;target=0;refresh();}
-      control.addEventListener('pointermove',repel);
-      control.addEventListener('pointerdown',event=>{
-        if(!event.isPrimary || event.button!==0)return;
-        repel(event);
-        press={x:event.clientX,y:event.clientY};
-        activate=solid && Math.abs(x)<(isSymbol?1.1:2.16) && Math.abs(y-.09*Math.sin(phase*2))<(isSymbol?1.13:1.02);
-        if(solid){
-          if(activate){
-            press.letter=isSymbol || x<0?0:1; press.angle=letterAngles[press.letter];
-            control.setPointerCapture(event.pointerId);
-          }
-          return;
-        }
-        let best=Infinity;
-        drops.forEach(([cx,cy,r],i)=>{
-          const dx=x-cx-offsets[i*2], dy=y-cy-offsets[i*2+1];
-          const displaced=Math.hypot(dx,dy), rest=Math.hypot(x-cx,y-cy);
-          const d=Math.min(displaced,rest)/r;
-          if(d<1.4 && d<best){
-            best=d;
-            drag={index:i,dx:displaced<=rest?dx:x-cx,dy:displaced<=rest?dy:y-cy};
-          }
-        });
-        if(drag){activate=true;control.setPointerCapture(event.pointerId);event.preventDefault();}
-      });
-      control.addEventListener('pointerleave',event=>{if(!control.hasPointerCapture(event.pointerId))release();});
-      control.addEventListener('pointercancel',()=>{press=null;activate=false;release();});
-      control.addEventListener('pointerup',()=>{press=null;release();});
-      control.addEventListener('click',event=>{
-        if(event.detail && !activate)return;
-        activate=false;
-        solid=!solid;
-        if(solid){isSymbol=Math.random()<.5;letterAngles.fill(0);}
-        control.setAttribute('aria-pressed',String(solid));
-        refresh();
-      });
-      document.addEventListener('visibilitychange',refresh);motion.addEventListener('change',refresh);
-    })();
-    </script>
-    <section class="work-section" id="work">
-      <h2 class="display-title">Лучшие работы</h2>
-      <div class="work-stack">
-        <a class="case-card" href="/cases/identity">
-          <div class="case-art identity-art"><img src="/un.svg" alt="Модульная монограмма UN"></div>
-          <div class="case-caption"><h3>Знак лаборатории</h3><span>Айдентика</span></div>
-        </a>
-        <a class="case-card" href="/cases/mercury">
-          <div class="case-art mercury-art"><img src="/mercury-study.png" alt="Серебристые капли интерактивной ртути"></div>
-          <div class="case-caption"><h3>Жидкая форма</h3><span>Интерактивный 3D</span></div>
-        </a>
       </div>
     </section>
-    <section class="direction-section" id="directions">
-      <h2 class="display-title"><span>Наши направления</span></h2>
-      <div class="direction-grid">
-        <article id="direction-branding">
-          <div class="direction-art brand-specimen" aria-hidden="true"><img src="/wordmark.svg" alt=""></div>
-          <div class="direction-copy">
-            <h3><span>Брендинг</span></h3>
-            <p><span>Выясняем, кому и зачем нужен бренд. Формулируем позиционирование, характер и словарь, с которым можно выйти к аудитории.</span></p>
-          </div>
+    <button class="reaction" type="button" aria-label="Изменить форму 3D-объекта" aria-pressed="false">
+      <canvas aria-hidden="true"></canvas>
+    </button>
+    <div class="object-controls" role="group" aria-label="Переключение 3D-объектов">
+      <button type="button" data-object-step="-1" aria-label="Предыдущий 3D-объект">←</button>
+      <span class="object-current" aria-live="polite">L · 01/03</span>
+      <button type="button" data-object-step="1" aria-label="Следующий 3D-объект">→</button>
+      <span class="object-help">Курсор — наклон · клик — смена</span>
+    </div>
+    <script type="module" src="/mercury-three.js"></script>
+    <section class="work-section" id="work" data-header-surface="dark">
+      <div class="work-scene">
+      <div class="work-backdrops" aria-hidden="true">
+        <img class="is-active" src="/art/respawn-cover.svg" alt="">
+        <img src="/art/respawn-cover.svg" alt="">
+      </div>
+      <h2 class="display-title">Лучшие работы</h2>
+      <div class="work-current"><p>Telegram Mini App · Обратная связь</p><h3>Respawn Reviews</h3></div>
+      <div class="work-carousel" tabindex="0" role="region" aria-label="Лента из семи работ">
+        <article class="work-card art-identity" data-title="Знак лаборатории" data-category="Айдентика · собственный проект" data-filter="invert(1)">
+          <button class="work-select" type="button" aria-pressed="false" aria-label="Выбрать «Знак лаборатории»"><img src="/un.svg" alt="Монограмма UN" draggable="false"></button>
+          <h4>Знак лаборатории</h4><a class="view-case" href="/cases/identity">Смотреть кейс</a>
         </article>
-        <article id="direction-identity">
-          <div class="direction-art identity-specimen" aria-hidden="true"><img src="/un.svg" alt=""></div>
-          <div class="direction-copy">
-            <h3><span>Айдентика</span></h3>
-            <p><span>Проектируем знак, типографику и графические приёмы. Собираем правила их сочетания на реальных носителях — от аватара до большого экрана.</span></p>
-          </div>
+        <article class="work-card art-mercury" data-title="Жидкая форма" data-category="Интерактивный 3D · собственный проект" data-filter="invert(1)">
+          <button class="work-select" type="button" aria-pressed="false" aria-label="Выбрать «Жидкая форма»"><img src="/mercury-study.png" alt="Скульптура из жидкого металла" draggable="false"></button>
+          <h4>Жидкая форма</h4><a class="view-case" href="/cases/mercury">Смотреть кейс</a>
         </article>
-        <article id="direction-bots">
-          <div class="direction-art bot-specimen" aria-hidden="true"><canvas></canvas></div>
-          <div class="direction-copy">
-            <h3><span>Боты</span></h3>
-            <p><span>Раскладываем задачу на короткий диалог. Проектируем сценарии, собираем прототип и проверяем, как человек оформит заявку, найдёт ответ или позовёт специалиста.</span></p>
-          </div>
+        <article class="work-card" data-title="Чёрная оптика" data-category="Материалы · арт-этюд">
+          <button class="work-select" type="button" aria-pressed="false" aria-label="Выбрать «Чёрная оптика»"><img src="/art/obsidian.jpg" alt="Скульптурный узел из дымчатого стекла" draggable="false"></button>
+          <h4>Чёрная оптика</h4><a class="view-case" href="/cases/obsidian">Смотреть кейс</a>
         </article>
-        <article id="direction-mockups">
-          <div class="direction-art mockup-specimen" aria-hidden="true"><img src="/mercury-study.png" alt=""></div>
-          <div class="direction-copy">
-            <h3><span>3D-мокапы</span></h3>
-            <p><span>Строим объёмную модель, подбираем материал и свет. Показываем продукт с нужного ракурса для презентации, каталога или интерактивной сцены.</span></p>
-          </div>
+        <article class="work-card art-respawn is-active" data-title="Respawn Reviews" data-category="Telegram Mini App · Обратная связь">
+          <button class="work-select" type="button" aria-pressed="true" aria-label="Выбрать «Respawn Reviews»"><img src="/art/respawn-cover.svg" alt="Обложка Respawn Reviews: название в две строки и оригинальный логотип с орбитой" draggable="false"></button>
+          <h4>Respawn Reviews</h4><a class="view-case" href="/cases/respawn-reviews">Смотреть кейс</a>
         </article>
+        <article class="work-card" data-title="Прозрачная структура" data-category="Оптический материал · арт-этюд">
+          <button class="work-select" type="button" aria-pressed="false" aria-label="Выбрать «Прозрачная структура»"><img src="/art/resin.jpg" alt="Зелёная прозрачная архитектурная скульптура" draggable="false"></button>
+          <h4>Прозрачная структура</h4><a class="view-case" href="/cases/resin">Смотреть кейс</a>
+        </article>
+        <article class="work-card" data-title="Мягкая геометрия" data-category="Фактура · арт-этюд">
+          <button class="work-select" type="button" aria-pressed="false" aria-label="Выбрать «Мягкая геометрия»"><img src="/art/membrane.jpg" alt="Складчатая жемчужная скульптура" draggable="false"></button>
+          <h4>Мягкая геометрия</h4><a class="view-case" href="/cases/membrane">Смотреть кейс</a>
+        </article>
+        <article class="work-card" data-title="Серебряная складка" data-category="Форма и свет · арт-этюд">
+          <button class="work-select" type="button" aria-pressed="false" aria-label="Выбрать «Серебряная складка»"><img src="/art/silver.jpg" alt="Объёмная складчатая скульптура из серебра" draggable="false"></button>
+          <h4>Серебряная складка</h4><a class="view-case" href="/cases/silver">Смотреть кейс</a>
+        </article>
+      </div>
+      <div class="work-navigation"><button type="button" data-work-step="-1" aria-label="Предыдущая работа">←</button><span class="work-count">04 / 07</span><button type="button" data-work-step="1" aria-label="Следующая работа">→</button></div>
+      <p class="work-status" role="status" aria-live="polite">Respawn Reviews</p>
+      </div>
+    </section>
+    <section class="process-journal" id="directions" aria-labelledby="process" data-content-deck>
+      <h2 id="process">Как мы работаем</h2>
+      <p class="process-intro">Выберите задачу и посмотрите примерный путь от первого разговора до запуска.</p>
+      <div class="journal-spread">
+        <div class="journal-index" role="tablist" aria-label="Тип проекта">
+          <button type="button" role="tab" id="route-identity" aria-controls="sheet-identity" aria-selected="true" data-deck-tab>Айдентика</button>
+          <button type="button" role="tab" id="route-branding" aria-controls="sheet-branding" aria-selected="false" data-deck-tab>Брендинг</button>
+          <button type="button" role="tab" id="route-bots" aria-controls="sheet-bots" aria-selected="false" data-deck-tab>Боты</button>
+          <button type="button" role="tab" id="route-development" aria-controls="sheet-development" aria-selected="false" data-deck-tab>Разработка</button>
+        </div>
+        <div class="journal-leaf">
+          <div class="journal-meta"><span>Примерный маршрут проекта</span><span data-deck-count>01 / 04</span></div>
+          <div class="journal-sheets" data-deck-pane>
+            <article id="sheet-identity" data-deck-panel role="tabpanel" aria-labelledby="route-identity">
+              <h3>Айдентика</h3>
+              <p>Визуальная система, которую узнают и удобно применять.</p>
+              <ol class="roadmap">
+                <li><strong>Погружение</strong><span>Разбираемся в аудитории, задачах и существующих материалах.</span></li>
+                <li><strong>Концепция</strong><span>Показываем направления для знака, типографики и визуального языка.</span></li>
+                <li><strong>Система</strong><span>Развиваем выбранную идею на ключевых носителях.</span></li>
+                <li><strong>Передача</strong><span>Готовим файлы и понятные правила использования.</span></li>
+              </ol>
+            </article>
+            <article id="sheet-branding" data-deck-panel role="tabpanel" aria-labelledby="route-branding">
+              <h3>Брендинг</h3>
+              <p>От идеи бренда до последовательного опыта во всех точках контакта.</p>
+              <ol class="roadmap">
+                <li><strong>Исследование</strong><span>Изучаем продукт, аудиторию и контекст рынка.</span></li>
+                <li><strong>Платформа</strong><span>Формулируем позиционирование, характер и голос бренда.</span></li>
+                <li><strong>Визуальный язык</strong><span>Собираем айдентику и примеры её применения.</span></li>
+                <li><strong>Запуск</strong><span>Передаём систему, материалы и рекомендации команде.</span></li>
+              </ol>
+            </article>
+            <article id="sheet-bots" data-deck-panel role="tabpanel" aria-labelledby="route-bots">
+              <h3>Боты</h3>
+              <p>Диалог с аудиторией, в котором каждый шаг ведёт к результату.</p>
+              <ol class="roadmap">
+                <li><strong>Сценарии</strong><span>Определяем цели бота и основные пути пользователя.</span></li>
+                <li><strong>Прототип</strong><span>Проектируем сообщения, кнопки и переходы.</span></li>
+                <li><strong>Разработка</strong><span>Подключаем нужные сервисы и собираем работающего бота.</span></li>
+                <li><strong>Проверка и запуск</strong><span>Тестируем сценарии и передаём управление.</span></li>
+              </ol>
+            </article>
+            <article id="sheet-development" data-deck-panel role="tabpanel" aria-labelledby="route-development">
+              <h3>Разработка</h3>
+              <p>Веб-приложение или Telegram Mini App от структуры до рабочего продукта.</p>
+              <ol class="roadmap">
+                <li><strong>Задача и структура</strong><span>Согласуем функции, аудиторию и состав первой версии.</span></li>
+                <li><strong>Прототип</strong><span>Проверяем ключевые сценарии на макете интерфейса.</span></li>
+                <li><strong>Дизайн и сборка</strong><span>Создаём интерфейс и реализуем необходимые функции.</span></li>
+                <li><strong>Тестирование и запуск</strong><span>Проверяем устройство, скорость и основные действия.</span></li>
+              </ol>
+            </article>
+          </div>
+          <p class="journal-footnote">Состав и сроки уточняем после знакомства с задачей.</p>
+        </div>
       </div>
     </section>
     <section class="brief-section" id="brief" aria-labelledby="brief-heading">
       <div class="brief-card">
         <h2 id="brief-heading"><span>Бриф и расчёт<br>проекта</span></h2>
         <div class="brief-description">
-          <p><span>Скоро здесь можно будет описать задачу, выбрать услуги и получить предварительный расчёт стоимости проекта.</span></p>
+          <p><span>Опишите задачу, соберите нужные работы и рассчитайте ориентировочный бюджет проекта.</span></p>
           <div class="brief-action-mask"><div class="brief-action">
-            <button class="brief-button" type="button" disabled aria-describedby="brief-status">Заполнить бриф</button>
-            <span id="brief-status">Скоро</span>
+            <a class="brief-button" href="/brief">Открыть бриф</a>
           </div></div>
         </div>
       </div>
     </section>
     <section class="studio-gate" aria-labelledby="gate-title">
-      <canvas data-sculpture="orbit" aria-hidden="true"></canvas>
+      <canvas data-brand-model="L" aria-hidden="true"></canvas>
       <div class="gate-center"><h2 id="gate-title">О студии</h2>
         <button class="gate-timer" type="button" aria-label="Удерживать, чтобы ускорить открытие страницы о студии"><span>00:12</span></button>
         <small>Удерживайте, чтобы ускорить</small>
@@ -665,6 +458,104 @@
   <script src="/navigation.js"></script>
   <script src="/exhibits.js" defer></script>
   <script src="/lab-orbit.js" defer></script>
-</body>
+  <script src="/ambient.js" defer></script>
+  <script type="module" src="/brand-scene.js"></script>
+  <script type="module" src="/content-deck.js"></script>
+  <script src="/work-gallery.js" defer></script>
+  
+<script>(() => {
+  const en = {
+    'Контакты':'Contact','Айдентика':'Identity','Брендинг':'Branding','Боты':'Bots','Разработка приложений':'Application Development',
+    'Связаться с нами':'Contact us','Услуга':'Service','Выберите услугу':'Select a service','О проекте':'About the project','Что хотите сделать?':'What would you like to create?','Отправить заявку':'Send inquiry','Имя':'Name','Телефон':'Phone','Меню':'Menu',
+    'Главная':'Home','Экспертиза агентства':'Agency Expertise','Лучшие работы':'Selected Work','Как мы работаем':'How We Work','Бриф':'Brief','Бриф и расчёт':'Brief & Estimate','О студии':'About the Studio','Смотреть кейс':'View case','Все работы':'All projects','Следующая работа':'Next project','Начать разговор':'Start a conversation','← Вернуться на сайт':'← Back to website',
+    'МЫ СОЗДАЕМ ТО,':'WE CREATE WHAT','ЧТО ЕЩЕ ТОЛЬКО':'HAS NOT YET','ПРЕДСТОИТ':'BEEN','ОПРЕДЕЛИТЬ':'DEFINED','Ничто не окончательно.':'Nothing is final.','Всё — предмет эксперимента.':'Everything is subject to experiment.','Независимое дизайн агентство, исследующее дизайн,':'An independent design agency exploring design,','цифровые технологии и визуальную культуру':'digital experiences and visual culture',
+    'Брендинг':'Branding','Находим идею бренда и переводим её в позиционирование, голос и дизайн. Помогаем говорить с аудиторией последовательно и узнаваемо.':'We find a brand idea and shape it into positioning, voice, and design—so it speaks consistently and distinctively.',
+    'Знак лаборатории':'Laboratory Mark','Жидкая форма':'Liquid Form','Чёрная оптика':'Black Optics','Respawn Reviews':'Respawn Reviews','Прозрачная структура':'Transparent Structure','Мягкая геометрия':'Soft Geometry','Серебряная складка':'Silver Fold',
+    'Смотреть кейс':'View case','Задача':'Challenge','Решение':'Approach','Вернуться в галерею':'Back to projects','Попробовать ртуть на главной':'Explore the sculpture on the homepage',
+    'Обсудить проект':'Discuss a project','Задача, сроки и направление работы':'Project goals, timeline, and scope','Сотрудничество':'Collaborate','Совместные идеи и эксперименты':'Ideas and experiments together','Бриф и расчёт':'Brief & estimate','Задача, состав работ и бюджет':'Project goals, scope, and budget','Потяните, чтобы повернуть ↔':'Drag to rotate ↔',
+    'Бриф проекта':'Project brief','Отмечайте подходящие варианты, это займёт 3–5 минут. Разделы открываются только для выбранных услуг, а прогноз цены считается сразу.':'Select the options that fit. It takes 3–5 minutes. Sections open for selected services, and the estimate updates as you go.',
+    'Какие услуги нужны?':'What do you need?','Одностраничный сайт':'Landing page','Telegram-бот':'Telegram bot','Разработка приложения':'App development','Айдентика и брендинг':'Identity & branding','Ориентировочная стоимость':'Estimated cost','Ориентир по выбранным опциям, со скидкой первым клиентам.':'Estimate based on your selections. First-client discount included.','Стоимость проекта':'Project estimate','Ответов в брифе:':'Brief answers:','К отправке':'Continue to send','Имя или компания':'Name or company','Контакт (Telegram или телефон)':'Contact (Telegram or phone)','Когда нужен результат (при срочности добавляется доплата)':'When do you need it? Rush delivery costs extra.','Бюджет':'Budget','Кто решает':'Decision maker','Комментарий':'Notes','Всё, что не вошло в вопросы':'Anything else we should know','Собрать бриф':'Build brief','Показать ответы':'Show answers','Скопировать':'Copy','Скачать .txt':'Download .txt','Ответы остаются на вашем устройстве, пока вы сами не отправите их нам.':'Your answers stay on this device until you choose to send them.',
+    'Для чего создаём приложение?':'What are you building?','E-commerce / маркетплейс':'E-commerce / marketplace','Бизнес-приложение':'Business app','PWA / гибридное приложение':'PWA / hybrid app','MVP':'MVP','Для каких платформ нужно приложение?':'Which platforms?','Главная задача приложения':'Main app goal','Сколько основных экранов?':'How many main screens?','Какие функции нужны?':'Which features do you need?','Дизайн интерфейса':'Interface design','Сервер и данные':'Backend and data','Коротко опишите идею и ключевой сценарий':'Briefly describe the idea and main user flow',
+    'Английский':'English','Русский':'Russian','ПРЕДВАРИТЕЛЬНЫЙ РАСЧЁТ':'PRELIMINARY ESTIMATE','Открыть бриф':'Open the brief','Бриф и расчёт проекта':'Project brief & estimate','Опишите задачу, соберите нужные работы и рассчитайте ориентировочный бюджет проекта.':'Describe your project, choose the work you need, and get an initial budget estimate.',
+    'Выберите задачу и посмотрите примерный путь от первого разговора до запуска.':'Choose a project type to see its path from the first conversation to launch.','Примерный маршрут проекта':'PROJECT ROADMAP','Состав и сроки уточняем после знакомства с задачей.':'Scope and timing are confirmed after we discuss your project.',
+    'Начинаем с любопытства':'Curiosity first','Смотрим на проект целиком':'We see the whole picture','Работаем в диалоге':'We work together','Отвечаем за детали':'We care about details','Подбираем инструменты':'We choose the right tools',
+    'Мы — новая дизайн-лаборатория. Собираем стратегию, графику и код вокруг одной задачи.':'We are a new design studio, bringing strategy, visuals, and code together around one clear goal.',
+    'Студия только начинает свой путь. Нам интересно, что получится, если перенести шрифт в объём, а привычную страницу превратить в эксперимент. Удачные находки проверяем на реальной задаче.':'We are a young studio exploring what happens when typography becomes an object and a familiar page becomes an experiment. We test promising ideas on real projects.',
+    'Разбираемся, кто придёт к бренду и что ему понадобится. От первого сообщения до последней кнопки держим в поле зрения весь маршрут человека.':'We learn who the brand serves and what they need. From the first message to the final button, we consider the complete user journey.',
+    'Уважаем ограничения команды и спокойно относимся к вопросам. Обсуждаем бюджет, показываем промежуточные решения и вместе выбираем, чему уделить время в первую очередь.':'We respect the team’s constraints and welcome questions. We discuss budget, share work in progress, and agree on priorities together.',
+    'Проверяем читаемость знака в маленьком размере, поведение интерфейса на телефоне и качество материалов в 3D. Передаём результат вместе с понятными правилами использования.':'We check how a mark reads at small sizes, how the interface works on a phone, and how materials look in 3D. Every delivery comes with clear usage guidance.',
+    'Для запуска бренда разрабатываем позиционирование и айдентику. Для диалога с аудиторией проектируем ботов. Для цифровых продуктов создаём веб-приложения и Telegram Mini Apps.':'For brands, we develop positioning and identity. For audience conversations, we design bots. For digital products, we build web apps and Telegram Mini Apps.',
+    'Визуальная система, которую узнают и удобно применять.':'A visual system that is distinctive and easy to use.','Разбираемся в аудитории, задачах и существующих материалах.':'We study the audience, goals, and existing materials.','Показываем направления для знака, типографики и визуального языка.':'We present directions for the mark, typography, and visual language.','Развиваем выбранную идею на ключевых носителях.':'We develop the chosen idea across key touchpoints.','Готовим файлы и понятные правила использования.':'We prepare final files and clear usage guidelines.',
+    'От идеи бренда до последовательного опыта во всех точках контакта.':'From the brand idea to a consistent experience at every touchpoint.','Изучаем продукт, аудиторию и контекст рынка.':'We study the product, its audience, and its market.','Формулируем позиционирование, характер и голос бренда.':'We define positioning, character, and brand voice.','Собираем айдентику и примеры её применения.':'We create the identity and show how to apply it.','Передаём систему, материалы и рекомендации команде.':'We hand over the system, assets, and guidance to your team.',
+    'Диалог с аудиторией, в котором каждый шаг ведёт к результату.':'A conversation with your audience where every step has a purpose.','Определяем цели бота и основные пути пользователя.':'We define the bot’s goals and key user journeys.','Проектируем сообщения, кнопки и переходы.':'We design messages, buttons, and transitions.','Подключаем нужные сервисы и собираем работающего бота.':'We connect the required services and build the bot.','Тестируем сценарии и передаём управление.':'We test the flows and hand over control.',
+    'Веб-приложение или Telegram Mini App от структуры до рабочего продукта.':'A web app or Telegram Mini App, from structure to launch.','Согласуем функции, аудиторию и состав первой версии.':'We agree on features, audience, and MVP scope.','Проверяем ключевые сценарии на макете интерфейса.':'We validate key journeys in an interface prototype.','Создаём интерфейс и реализуем необходимые функции.':'We design the interface and build its core features.','Проверяем устройство, скорость и основные действия.':'We check devices, performance, and key interactions.',
+    'Погружение':'Discovery','Концепция':'Concept','Система':'System','Передача':'Handover','Исследование':'Research','Платформа':'Platform','Визуальный язык':'Visual language','Запуск':'Launch','Сценарии':'User flows','Прототип':'Prototype','Разработка':'Development','Проверка и запуск':'QA & launch','Задача и структура':'Goals & structure','Дизайн и сборка':'Design & build','Тестирование и запуск':'Testing & launch',
+    'Выберите задачу и посмотрите примерный путь от первого разговора до запуска.':'Choose a project type to explore the path from the first conversation to launch.',
+    'Иконка направления':'Direction icon','Связаться':'Contact','Показать кейс':'View case','К проекту':'Back to project','Визуальный эксперимент':'Visual experiment','Собственный проект':'Studio project','Интерактивный 3D':'Interactive 3D','Материалы · арт-этюд':'Material study','Форма и свет · арт-этюд':'Form and light study','Следующая работа':'Next project','Все работы':'All projects','Стеклянная буква L — объект агентства':'Glass letter L — studio object',
+    'МЫ СОЗДАЕМ ТО, ЧТО ЕЩЕ ТОЛЬКО ПРЕДСТОИТ ОПРЕДЕЛИТЬ':'WE CREATE WHAT HAS YET TO BE DEFINED',
+    'Сроки':'Timeline','Контакт':'Contact','Промокод':'Promo code','Применить':'Apply','Итого':'Total','Это ориентир, а не коммерческое предложение.':'This is an estimate, not a formal quote.'
+  };
+  Object.assign(en, {
+    'Магазин, каталог, заказы или площадка продавцов. Обычно общая кодовая база Flutter/Dart для iOS и Android; сложные платежи и кабинет уточняются отдельно. Ориентир от 650 000 ₽.':'An online store, catalogue, ordering service or marketplace. Often built with Flutter/Dart for iOS and Android; complex payments and accounts are scoped separately. From ₽650,000.',
+    'Сервис для клиентов или команды: кабинеты, записи, CRM и рабочие процессы. Часто Flutter/Dart для двух платформ; ориентир от 600 000 ₽.':'A service for customers or teams: accounts, bookings, CRM and workflows. Often built with Flutter/Dart for both platforms. From ₽600,000.',
+    'Приложение работает через браузер или лёгкую оболочку. Обычно веб-технологии HTML, CSS и JavaScript/TypeScript; быстрее проверить идею и зачастую дешевле полноценной мобильной разработки. От 480 000 ₽.':'An app running in a browser or lightweight wrapper, usually built with HTML, CSS and JavaScript/TypeScript. Often quicker and less expensive to launch. From ₽480,000.',
+    'Первая версия с одной главной функцией, чтобы проверить спрос. Минимальный набор экранов и функций; обычно проще и дешевле начать с одной платформы. От 390 000 ₽.':'A first version focused on one core feature to test demand. Starting with one platform is often simpler and less expensive. From ₽390,000.',
+    'Выберите ближайший сценарий — детали платформ и реализации уточним после короткого обсуждения.':'Choose the closest scenario; we will discuss platforms and implementation details together.',
+    'Компактный MVP или простой сервис.':'A compact MVP or simple service.','Средний объём интерфейса.':'A medium-sized interface.','Более сложный продукт; часть экранов сверх базового объёма увеличит смету.':'A more complex product; additional screens increase the estimate.','Большой продукт, потребуется отдельная оценка.':'A large product requiring a separate estimate.','Поможем определить после описания сценария.':'We will help you determine this after discussing your idea.',
+    'Реализуем предоставленные экраны; проверим комплектность и готовность макетов.':'We build from your supplied designs and check that they are ready for development.','Спроектируем структуру и визуальный интерфейс до разработки.':'We design the structure and interface before development.','Поможем оценить состав дизайн-этапа.':'We will help define the design scope.','Подключим приложение к существующему API; уточним документацию и доступы.':'We connect your existing API after reviewing its documentation and access.','Нужны база данных, API и серверная логика; это отдельный объём работ.':'A database, API and server logic require additional work.','Сначала определим, где хранить данные и какие интеграции нужны.':'We will first determine data storage and integration requirements.',
+    'Это ориентир, а не коммерческое предложение. Точная смета — после брифа, с учётом объёма правок, интеграций и сроков. Скидка первым клиентам действует в обмен на согласие на кейс и отзыв. Суммарная скидка не больше 30%. Домен и хостинг указаны ориентировочно за первый год, точную стоимость уточним у провайдера.':'This is an estimate, not a formal quote. The final scope, integrations and timeline determine the price. The first-client discount requires permission to publish a case and review. Total discounts are capped at 30%. Domain and hosting costs are estimated for the first year.',
+    'Разрабатываем визуальный язык бренда. Связываем знак, типографику и носители в систему, которая работает в каждой точке контакта.':'We develop a visual language that connects the mark, typography and brand touchpoints into one cohesive system.',
+    'Превращаем идею в удобное приложение. Проектируем интерфейс, собираем веб-приложения и Telegram Mini Apps, связываем экраны с рабочими сценариями.':'We turn ideas into useful applications, designing interfaces and building web apps and Telegram Mini Apps around real user journeys.',
+    'Автоматизируем диалог с аудиторией. Проектируем ботов для заявок, поддержки и выбора услуг с понятным маршрутом до результата.':'We create bots that automate inquiries, support and service selection with clear user journeys.',
+    'Услуги':'Services','Удерживайте, чтобы ускорить':'Hold to speed up','Ведите — вращение · клик — смена':'Move to rotate · click to change','Telegram Mini App · Обратная связь':'Telegram Mini App · Feedback','проекта':'project',
+    'Обзор':'Overview','Экраны':'Screens','Брендбук':'Brand guide','Палитра':'Palette','Открыть бота в Telegram ↗':'Open bot in Telegram ↗','← Все работы':'← All projects','← Вернуться к работам':'← Back to projects','Следующий кейс ↗':'Next project ↗','Листайте разделы или проведите в сторону':'Use the arrows or swipe to explore','Telegram Mini App для обратной связи гостей RESPAWN.':'A Telegram Mini App for RESPAWN guest feedback.',
+    'Впечатления гостя.':'Guest impressions.','Понятный диалог.':'A clear conversation.','От каркаса':'From wireframe','к интерфейсу.':'to interface.','Несколько способов':'More ways to','поделиться опытом.':'share an experience.','У знака —':'A mark with','своя орбита.':'its own orbit.','Иерархия':'Hierarchy','через свет.':'through light.',
+    'Опрос для гостей RESPAWN внутри Telegram. Посетитель выбирает точку, оценивает визит и делится деталями: что понравилось, как работают ПК и девайсы, какими оказались обновления.':'A Telegram survey for RESPAWN guests. Visitors select a location, rate their visit, and share feedback on the equipment and recent updates.',
+    'Прототип восстановлен по действующему интерфейсу. Сначала выделяем зоны знака, прогресса, вопроса и ответа; затем добавляем типографику, геометрию кнопок и глубину.':'The prototype was reconstructed from the existing interface, mapping the logo, progress, questions and answers before adding typography and button design.',
+    'В приложении сочетаются шкала оценки, выбор нескольких деталей и текстовый ответ. На просмотренных экранах можно оценить визит, отметить атмосферу и оборудование, рассказать о переменах.':'The app combines rating scales, multiple choices and text answers to capture feedback on the visit, atmosphere, equipment and changes.',
+    'Оригинальная R и серебристая орбита задают визуальный характер. Сохраняем пропорции, оставляем свободное поле и используем спокойный чёрный фон. Крупный гротеск поддерживает знак.':'The original R and silver orbit define the identity. Clear space, a black background and bold sans-serif typography support the mark.',
+    'Рабочая палитра восстановлена по интерфейсу: почти чёрный фон, чуть более светлые кнопки, тонкие границы, спокойные подписи и белый акцент на вопросах. Разница тонов помогает прочитать действие.':'The palette follows the interface: a near-black background, lighter buttons, subtle borders, muted labels and white questions create a clear hierarchy.',
+    '14 шагов с видимым прогрессом':'14 steps with visible progress','Крупные оценки от 1 до 5':'Clear ratings from 1 to 5','Выбор деталей и свободные комментарии':'Multiple choices and open comments','Возврат к предыдущему вопросу':'Return to the previous question','Визуальный лист ↗':'Visual guide ↗','Оригинал логотипа ↗':'Original logo ↗','Короткие вопросы и повторяемая структура помогают сохранять темп опроса.':'Short questions and a consistent layout keep the survey moving.','Примеры в листе восстановлены по экранам открытого Mini App.':'These examples were reconstructed from the available Mini App screens.',
+    'месяц и больше':'A month or more','2–4 недели':'2–4 weeks','1 неделя (+20%)':'1 week (+20%)','3–5 дней (+30%)':'3–5 days (+30%)','1–2 дня (+50%)':'1–2 days (+50%)','пока не знаю':'Not sure yet','я сам':'Just me','вместе с партнёром':'With a partner','нужно согласование':'Requires approval','до 50 000 ₽':'Under ₽50,000','больше 200 000 ₽':'Over ₽200,000',
+    'Цель сайта':'Website goal','Блоки страницы (6 блоков включены в цену, каждый следующий — доплата)':'Page sections (6 included; additional sections cost extra)','Материалы':'Materials','Дизайн страницы':'Page design','Дополнительно':'Extras','Домен':'Domain','Хостинг (где будет лежать сайт)':'Hosting','Языки сайта (русский включён)':'Website languages (Russian included)','Главная задача':'Main goal','Куда попадают заявки':'Where should inquiries go?','Тексты для бота':'Bot copy','Токен бота':'Bot token','Хостинг бота (где будет работать)':'Bot hosting','Языки бота (первый язык включён, каждый следующий — доплата)':'Bot languages (one included; additional languages cost extra)',
+    'логотип есть':'Logo available','фото есть':'Photos available','тексты готовы':'Copy ready','отзывы есть':'Reviews available','юр. документы есть':'Legal documents available','нужна помощь с текстами и фото':'Need help with copy and photos','заявки':'Leads','продажа':'Sales','запись':'Bookings','подписка':'Subscription','другое':'Other','первый экран':'Hero section','проблема и решение':'Problem and solution','что входит':'What is included','как это работает':'How it works','кейсы или отзывы':'Cases or reviews','цены':'Pricing','форма заявки':'Inquiry form','контакты':'Contact details','о компании или команде':'About the company or team','портфолио или галерея':'Portfolio or gallery','видео':'Video','квиз или калькулятор':'Quiz or calculator','карта и адрес':'Map and address',
+    'Логотип':'Logo','Стиль':'Style','Цвета и шрифты':'Colours and typography','Товарный знак':'Trademark','нет':'No','есть':'Already have one','нужно купить':'Need to purchase','нужно подключить':'Need setup','нужно подобрать':'Need help choosing','минимализм':'Minimal','классика':'Classic','ретро':'Retro','технологичный':'Technology','яркий':'Bold','премиум':'Premium',
+    'Какие задачи приложение должно решать?':'What should the app do?','каталог и покупки':'Catalogue and shopping','запись или бронирование':'Appointments or bookings','личный кабинет':'User account','сообщество':'Community','внутренний инструмент':'Internal tool','регистрация и личный кабинет':'Registration and user account','оплата':'Payments','уведомления':'Notifications','камера или геолокация':'Camera or location','чат':'Chat','интеграция с существующим сервисом':'Existing service integration','до 5':'Up to 5','больше 20':'More than 20','готовые макеты есть':'Designs are ready','нужно разработать':'Design is needed','готовый API есть':'API already exists','нужно разработать серверную часть':'Backend development is needed',
+    'Товары, корзина и заказы.':'Products, cart and orders.','Выбор времени, запись и напоминания.':'Time slots, bookings and reminders.','Профиль, история и персональные данные.':'Profile, history and personal data.','Общение и пользовательский контент.':'Conversations and user content.','Инструменты для сотрудников и процессов.':'Tools for staff and workflows.','Свой сценарий, опишите ниже.':'Describe your scenario below.','Профили, вход и персональные данные.':'Profiles, sign-in and personal data.','Приём платежей внутри приложения.':'Accept payments in the app.','Push или системные сообщения.':'Push notifications or system messages.','Доступ к возможностям устройства.':'Access device features.','Диалоги пользователей или поддержка.':'User conversations or support.','Связь с CRM, учётом или другим API.':'Connect a CRM or another API.',
+    'Выберите услуги выше, и здесь появится ориентир.':'Select services above to see an estimate.','Выберите услуги':'Select services','Промокод применён':'Promo code applied','Такого промокода нет':'Invalid promo code','Ответов в брифе:':'Brief answers:','от':'from'
+  });
+  const ru = Object.fromEntries(Object.entries(en).map(([a,b])=>[b,a]));
+  const translate = (lang) => {
+    document.documentElement.lang = lang;
+    const dict = lang === 'en' ? en : ru;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) { if (node.__i18nOriginal === undefined) node.__i18nOriginal = node.nodeValue; const original=node.__i18nOriginal, key=original.trim(); node.nodeValue=lang==='en'&&Object.hasOwn(en,key)?original.replace(key,en[key]):original; }
+    document.querySelectorAll('[placeholder],[aria-label]').forEach(el => {
+      for (const attr of ['placeholder','aria-label']) if(el.hasAttribute(attr)) { const key='__i18n_'+attr; if(el[key]===undefined)el[key]=el.getAttribute(attr); const v=el[key]; el.setAttribute(attr,lang==='en'&&Object.hasOwn(en,v)?en[v]:v); }
+    });
+    document.querySelectorAll('.language-switch button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.lang===lang));});
+    localStorage.setItem('untitled-language',lang);
+  };
+  const header=document.querySelector('header');
+  if(!header || document.querySelector('.language-switch'))return;
+  const toggle=document.createElement('div'); toggle.className='language-switch'; toggle.setAttribute('aria-label','Language');
+  toggle.innerHTML='<button type="button" data-lang="ru">RU</button><button type="button" data-lang="en">EN</button>';
+  const style=document.createElement('style');style.textContent='.language-switch{display:flex;align-items:center;gap:.2rem;padding:.18rem;border:1px solid rgb(255 255 255 / .45);border-radius:999px;background:rgb(0 0 0 / .28)}.language-switch button{border:0;border-radius:999px;padding:.32rem .48rem;color:#fff;background:transparent;font:500 .68rem/1 "IBM Plex Mono",monospace;cursor:pointer;transition:background .22s,color .22s}.language-switch button[aria-pressed=true]{color:#111;background:#f1f1ef}.language-switch button:focus-visible{outline:2px solid #fff;outline-offset:2px}';document.head.append(style);
+  const actions=header.querySelector('.actions'), mount=actions||header.querySelector('.top__inner')||header; if(actions)mount.prepend(toggle); else mount.append(toggle);
+  toggle.addEventListener('click',e=>{const lang=e.target.closest('button')?.dataset.lang;if(lang)translate(lang);});
+  translate(localStorage.getItem('untitled-language')==='en'?'en':'ru');
+  const observer=new MutationObserver(records=>{
+    if(document.documentElement.lang!=='en')return;
+    for(const record of records)for(const added of record.addedNodes){
+      if(added.nodeType!==Node.TEXT_NODE || !added.parentElement || added.parentElement.closest('script,style,textarea'))continue;
+      const original=added.nodeValue, key=original.trim();
+      if(Object.hasOwn(en,key)){added.__i18nOriginal=original;added.nodeValue=original.replace(key,en[key]);}
+      else if(/^Ответов в брифе: \d+ из \d+$/.test(key)){added.__i18nOriginal=original;added.nodeValue=original.replace('Ответов в брифе:','Brief answers:').replace(' из ',' of ');}
+    }
+  });
+  observer.observe(document.body,{childList:true,subtree:true});
+})();
+</script></body>
 </html>
 

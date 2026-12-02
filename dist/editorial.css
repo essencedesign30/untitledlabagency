@@ -46,7 +46,7 @@ form textarea { min-height: 3.7rem; resize: vertical; padding: .65rem .8rem; bor
   .direction-grid article.waiting { opacity: 0; transform: translateY(3rem); }
   .direction-grid article.revealed { transition: opacity .85s ease var(--arrival-delay,0s), transform 1s cubic-bezier(.22,.65,.22,1) var(--arrival-delay,0s); }
   .direction-art > img,.direction-art > canvas { translate: 0 var(--parallax-y,0px); }
-  .mockup-specimen img { scale: 1.15; }
+  .app-specimen canvas { scale: 1.15; }
   .direction-copy h3,.direction-copy p { overflow: clip; overflow-clip-margin: .07em; }
   .direction-copy.waiting span,
   .intro-active .direction-copy span { transform: translateY(calc(100% + .12em)); }
@@ -56,18 +56,18 @@ form textarea { min-height: 3.7rem; resize: vertical; padding: .65rem .8rem; bor
 #direction-branding { grid-column: 1/8; background: #282b29; color: #fafbf7; }
 #direction-identity { grid-column: 8/13; margin-top: clamp(2rem,6vw,7rem); }
 #direction-bots { grid-column: 2/6; background: #d6d9d2; }
-#direction-mockups { grid-column: 6/13; margin-top: clamp(1rem,3.5vw,4rem); background: #f0f0ec; }
+#direction-applications { grid-column: 6/13; margin-top: clamp(1rem,3.5vw,4rem); background: #f0f0ec; }
 .direction-art { position: relative; display: grid; place-items: center; overflow: hidden; height: clamp(9rem,17vw,16rem); }
 .brand-specimen { height: clamp(12rem,21vw,20rem); background: radial-gradient(ellipse at 16% 0%,#555a55,transparent 76%); }
 .brand-specimen img { width: 71%; padding: 9% 7%; background: #f0f1eb; border-radius: .25rem; transform: rotate(-7deg); box-shadow: .4rem .9rem 1.5rem #14161155; }
 .identity-specimen { background: radial-gradient(ellipse at 24% 20%,#f7f8f1,transparent 76%); }
 .identity-specimen img { width: 66%; height: 100%; object-fit: contain; }
 .bot-specimen canvas { width: min(72%,12rem); aspect-ratio: 1; height: auto; }
-.mockup-specimen img { width: 100%; height: 100%; object-fit: cover; }
+.app-specimen canvas { width: min(72%,14rem); aspect-ratio: 1; height: auto; }
 @media(max-width:600px) {
   .direction-grid { grid-template-columns: repeat(10,minmax(0,1fr)); }
   #direction-branding,#direction-bots { grid-column: 1/10; }
-  #direction-identity,#direction-mockups { grid-column: 2/-1; margin-top: 0; }
+  #direction-identity,#direction-applications { grid-column: 2/-1; margin-top: 0; }
   .direction-art { height: clamp(9rem,40vw,13rem); }
 }
 .brief-section { padding: 1rem 5% clamp(4rem,8vw,8rem); background: #f7f7f3; }

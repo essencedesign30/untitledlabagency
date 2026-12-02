@@ -1,0 +1,37 @@
+.lab-stage .service-anchor { position: absolute; top: 0; scroll-margin-top: 6rem; }
+.process-journal { width: min(90%, 82rem); margin: auto; padding-block: clamp(4rem, 8vw, 8rem); color: #f2f2ee; }
+.process-journal h2 { scroll-margin-top: 7rem; margin: 0; font-size: clamp(3rem, 7vw, 7rem); font-weight: 500; line-height: .98; letter-spacing: -.065em; }
+.process-intro { max-width: 39ch; margin: 1rem 0 2rem; color: #a7a7aa; font-size: clamp(1rem, 1.4vw, 1.2rem); line-height: 1.4; }
+.journal-spread { overflow: hidden; border: 1px solid #38383b; border-radius: 1.65rem; background: #0b0b0c; }
+.journal-index { display: flex; gap: .5rem; padding: 1.25rem; border-bottom: 1px solid #38383b; overflow-x: auto; scrollbar-width: none; }
+.journal-index button { flex: 1 0 auto; min-height: 2.9rem; padding: .65rem 1rem; border: 1px solid #4a4a4e; border-radius: 5rem; background: transparent; color: #b6b6b8; font: inherit; font-size: .95rem; cursor: pointer; transition: background-color .25s, color .25s, border-color .25s; }
+.journal-index button:hover { border-color: #eee; color: #fff; }
+.journal-index button[aria-selected=true] { background: #e3e1d8; border-color: #e3e1d8; color: #171817; }
+.journal-index button:focus-visible { outline: 2px solid #eee; outline-offset: 2px; }
+.journal-leaf { padding: clamp(1.4rem, 3vw, 3rem); background: #e3e1d8; color: #222320; }
+.journal-meta, .journal-footnote, .roadmap li::before { font: .7rem/1.45 "IBM Plex Mono", monospace; }
+.journal-meta { display: flex; justify-content: space-between; gap: .7rem; padding-bottom: .9rem; border-bottom: 1px solid #aaa99f; }
+.journal-meta span:last-child { white-space: nowrap; }
+.journal-sheets { display: grid; touch-action: pan-y pinch-zoom; }
+.journal-sheets article { min-width: 0; padding-block: clamp(1.6rem, 3vw, 3rem); }
+.deck-ready .journal-sheets article { grid-area: 1/1; visibility: hidden; }
+.deck-ready .journal-sheets article.deck-active { visibility: visible; }
+.journal-sheets h3 { margin: 0; font-size: clamp(2.7rem, 6vw, 5.6rem); font-weight: 500; letter-spacing: -.065em; line-height: 1; }
+.journal-sheets article > p { max-width: 42ch; margin: .7rem 0 2.2rem; font-size: clamp(1rem, 1.6vw, 1.3rem); line-height: 1.35; }
+.roadmap { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(.5rem, 2vw, 1.6rem); padding: 0; margin: 0; list-style: none; counter-reset: roadmap; }
+.roadmap li { counter-increment: roadmap; min-width: 0; border-top: 1px solid #77796f; padding-top: 1rem; }
+.roadmap li::before { content: "0" counter(roadmap); display: block; margin-bottom: 2rem; color: #5e6258; }
+.roadmap strong { display: block; margin-bottom: .65rem; font-size: clamp(1.2rem, 1.8vw, 1.65rem); line-height: 1.08; font-weight: 500; }
+.roadmap li span { display: block; max-width: 29ch; font-size: .92rem; line-height: 1.4; color: #55574f; }
+.journal-footnote { margin: 0; padding-top: .9rem; border-top: 1px solid #aaa99f; color: #5e6258; }
+@media (max-width: 850px) { .roadmap { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 2rem; } }
+@media (max-width: 700px) {
+  .process-journal { width: calc(100% - 32px); }
+  .journal-index { padding: 1rem; }
+  .journal-index button { flex: 0 0 auto; font-size: .85rem; }
+  .journal-sheets article > p { margin-bottom: 1.6rem; }
+  .roadmap { gap: 1.4rem .85rem; }
+  .roadmap li::before { margin-bottom: 1.2rem; }
+  .roadmap strong { font-size: 1.08rem; }
+  .roadmap li span { font-size: .82rem; }
+}

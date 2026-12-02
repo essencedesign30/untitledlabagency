@@ -2,18 +2,17 @@
   const section = document.querySelector('.lab-orbit');
   if (!section) return;
   const stage = section.querySelector('.lab-stage');
-  const panel = section.querySelector('.lab-orbit-panel');
-  const features = section.querySelector('.lab-features');
   const nodes = [...stage.querySelectorAll('.lab-node')];
-  const labels = nodes.map(node => node.querySelector('span'));
+  const folder = stage.querySelector('.lab-folder');
+  const folderTrigger = stage.querySelector('.folder-trigger');
   const paintTimes = nodes.map(() => -Infinity);
-  const coarse = matchMedia('(pointer: coarse)');
+  const coarse = matchMedia('(max-width:700px), (pointer: coarse)');
   const description = section.querySelector('.lab-description');
   const copy = [
-    description.textContent,
-    'Собираем позиционирование, голос и систему носителей вокруг одной идеи. Так бренд остаётся собой и на упаковке, и в цифровой среде.',
-    'Исследуем объём через материал, свет и движение. Один и тот же силуэт превращается в стекло, металл или полимер.',
-    'Проектируем диалог от первого вопроса до результата. Бот помогает выбрать услугу, оставить заявку или связаться с человеком.'
+    'Разрабатываем визуальный язык бренда. Связываем знак, типографику и носители в систему, которая работает в каждой точке контакта.',
+    'Находим идею бренда и переводим её в позиционирование, голос и дизайн. Помогаем говорить с аудиторией последовательно и узнаваемо.',
+    'Превращаем идею в удобное приложение. Проектируем интерфейс, собираем веб-приложения и Telegram Mini Apps, связываем экраны с рабочими сценариями.',
+    'Автоматизируем диалог с аудиторией. Проектируем ботов для заявок, поддержки и выбора услуг с понятным маршрутом до результата.'
   ];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const twoPi = Math.PI * 2;
@@ -30,7 +29,7 @@
     }
     return [...points,points[0]];
   }
-  // Orbiting ribbons, identity sheets, a turned vessel, and a terminal with a face.
+  // Orbiting ribbons, identity sheets, an application interface, and a bot.
   const identity=Array.from({length:3},(_,i)=>curve(t=>{
     const a=i*1.05, x=Math.cos(t), z=.18*Math.sin(2*t);
     return [x*Math.cos(a)+z*Math.sin(a),.90*Math.sin(t),-x*Math.sin(a)+z*Math.cos(a)];
@@ -41,32 +40,25 @@
     branding.push([[-.55,.55,z],[.3,.55,z]],[[-.55,.40,z],[-.15,.40,z]]);
     branding.push(circle(.25,.25,z).map(([x,y,d])=>[x+.17,y-.28,d]));
   }
-  function vessel(y){return .40+.36*Math.cos((y+.8)*2.8)+.17*Math.sin((y+.91)*5.4);}
-  const object=[];
-  for(let i=0;i<=12;i++){
-    const y=-.90+i*.15,r=vessel(y);
-    object.push(curve(t=>[r*Math.cos(t),y,r*Math.sin(t)]));
-  }
-  for(let i=0;i<8;i++){
-    const a=twoPi*i/8;
-    object.push(Array.from({length:49},(_,j)=>{
-      const y=-.9+1.8*j/48;return [vessel(y)*Math.cos(a),y,vessel(y)*Math.sin(a)];
-    }));
-  }
+  const application=[roundedPlate(.64,.96,.15,.22),roundedPlate(.64,.96,.15,-.22)];
+  for(const x of [-.64,.64])for(const y of [-.77,.77])application.push([[x,y,-.22],[x,y,.22]]);
+  application.push([[-.15,.78,.23],[.15,.78,.23]],[[-.18,-.78,.23],[.18,-.78,.23]],
+    [[-.43,.58,.23],[.43,.58,.23]],[[.12,.10,.24],[.25,-.02,.24],[.12,-.14,.24]],
+    [[-.12,.10,.24],[-.25,-.02,.24],[-.12,-.14,.24]],[[.06,.20,.24],[-.06,-.24,.24]]);
+  for(const x of [-.26,.26])application.push(roundedPlate(.18,.13,.035,.24).map(([u,v,z])=>[u+x,v-.51,z]));
   const bot=[roundedPlate(.86,.57,.24,.34),roundedPlate(.86,.57,.24,-.34)];
   for(const x of [-.61,.61])for(const y of [-.57,.57])bot.push([[x,y,-.34],[x,y,.34]]);
   for(const x of [-.31,.31])bot.push(circle(.095,.135,.35).map(([u,v,z])=>[u+x,v+.09,z]));
   bot.push([[-.23,-.22,.35],[.23,-.22,.35]],[[0,.57,0],[0,.86,0]],circle(.105,.105).map(([x,y,z])=>[x,.96+y,z]));
-  const models=[identity,branding,object,bot];
+  const models=[identity,branding,application,bot];
   const modelColors = [
-    [49,79,173],
-    [162,75,43],
-    [36,38,36],
-    [32,108,82]
+    [122,157,255],
+    [230,154,105],
+    [178,156,240],
+    [115,204,166]
   ];
   const contexts=nodes.map(n=>n.querySelector('canvas').getContext('2d'));
-  const modelGlows = modelColors.map((color,i) => i === 2 ? 'none' :
-    'drop-shadow(0 0 3px rgba('+color.join(',')+',.32))');
+  const modelGlows = modelColors.map(c => coarse.matches?'drop-shadow(0 0 6px rgb('+c.join(' ')+' / 25%))':'drop-shadow(0 0 4px rgb('+c.join(' ')+' / 30%)) drop-shadow(0 0 13px rgb('+c.join(' ')+' / 12%))');
   contexts.forEach((ctx,i) => { if (ctx) ctx.canvas.style.filter = modelGlows[i]; });
   function drawModel(i,time,scale,ctx=contexts[i]){
     if(!ctx)return;
@@ -88,154 +80,170 @@
       ctx.stroke();
     }
   }
-  let position = 0, target = 0;
-  let visible = false, frame = 0, last = 0, clock = 0;
-  const count = nodes.length;
-  const counter = section.querySelector('.lab-count');
-  const controls = section.querySelector('.lab-controls');
-  const track = stage.querySelector('.lab-track');
-  const wrap = value => ((value % count) + count) % count;
-  const topics = ['identity','branding','mockups','bots'];
-  const captions = [
-    'Знак, шрифт и цвет работают вместе. По ним бренд узнают на экране, в печати и в движении.',
-    'Находим идею бренда и переводим её в название, голос и оформление носителей.',
-    'Ставим свет и подбираем материал, чтобы показать форму и фактуру предмета с нужного ракурса.',
-    'Строим короткие диалоги, в которых можно выбрать услугу, задать вопрос и оставить заявку.'
-  ];
-  const slots = [-1,0,1].map(offset => {
-    const article = document.createElement('article');
-    article.className = 'lab-feature';
-    article.innerHTML = '<a><span class="lab-seat" aria-hidden="true"></span><h3></h3></a><p></p>';
-    features.append(article);
-    return {offset, seat:article.querySelector('.lab-seat'), link:article.querySelector('a'),
-      title:article.querySelector('h3'), caption:article.querySelector('p')};
-  });
-  function setFeatures() {
-    for (const slot of slots) {
-      const i = wrap(target + slot.offset);
-      slot.index = i;
-      slot.title.textContent = nodes[i].querySelector('span').textContent;
-      slot.caption.textContent = captions[i];
-      slot.link.href = '#direction-' + topics[i];
-    }
+  const order=[1,0,2,3];
+  const titles=nodes.map(node=>node.querySelector('span').textContent);
+  const caption=stage.querySelector('.folder-caption');
+  const title=caption.querySelector('h3');
+  const counter=stage.querySelector('.lab-count');
+  const topics=['identity','branding','applications','bots'];
+  let index=0,desired=0,active=order[0],direction=1,pendingDirection=1,replayRequested=false;
+  let phase='waiting',opened=false,reveal=0,from=0,phaseAt=0;
+  let frame=0,visible=false,last=0,clock=0,layout=null;
+  let gesture=null, touch=null, blockClickUntil=0;
+  const clamp=n=>Math.max(0,Math.min(1,n));
+  const ease=n=>1-Math.pow(1-clamp(n),3);
+  function activate(next) {
+    index=next;active=order[index];
+    nodes.forEach((node,i)=>{node.hidden=i!==active;node.setAttribute('aria-pressed',String(i===active));});
+    title.textContent=titles[active];description.textContent=copy[active];
+    counter.textContent=String(index+1).padStart(2,'0')+' / 04';
+    folder.style.setProperty('--folder-rgb',modelColors[active].join(' '));
+    folder.dataset.direction=topics[active];
+    stage.dataset.direction=topics[active];
   }
-  setFeatures();
-  let layout, layoutDirty = true, lastTravel = -1, lastPosition = -1;
-  const clamp = n => Math.max(0,Math.min(1,n));
-  const mix = (from,to,t) => from + (to-from)*t;
+  function enter() { phase='enter';phaseAt=performance.now();reveal=0;refresh(); }
+  function exit() { from=reveal;phase='exit';phaseAt=performance.now();refresh(); }
+  function choose(step) {
+    pendingDirection=Math.sign(step)||1;desired=(desired+step+order.length)%order.length;
+    if(!opened) {activate(desired);return;}
+    if(phase==='idle')exit();
+  }
+  function replay() {
+    if(!opened) {opened=true;enter();return;}
+    desired=index;replayRequested=true;if(phase==='idle')exit();
+  }
   function measure() {
-    layoutDirty = true;
-    const orbit = stage.getBoundingClientRect();
-    layout = {width:orbit.width, height:orbit.height, size:nodes[0].offsetWidth,
-      top: orbit.top + scrollY, centeringStart:orbit.top + scrollY + orbit.height/2,
-      featureCenter: Infinity};
-    for (const slot of slots) {
-      const r = slot.seat.getBoundingClientRect();
-      slot.x = r.left-orbit.left + r.width/2;
-      slot.y = r.top-orbit.top + r.height/2;
-      slot.size = r.width;
-      const article = slot.seat.closest('.lab-feature').getBoundingClientRect();
-      layout.featureCenter = Math.min(layout.featureCenter, scrollY + article.top + article.height/2);
-    }
+    const r=stage.getBoundingClientRect();
+    const size=parseFloat(getComputedStyle(nodes[active]).width)||120;
+    const style=getComputedStyle(stage);
+    layout={width:r.width,top:r.top+scrollY,size,
+      center:parseFloat(style.getPropertyValue('--icon-center'))||195,
+      mouth:parseFloat(style.getPropertyValue('--folder-mouth'))||270};
+    // Keep the paper compact, while the arm continues to the page edge.
+    const scale=Math.max(Math.min(.82,r.width*(r.width<=600?.60:.34)/620),r.width/(2*(2080-490)));
+    const viewWidth=r.width/scale, viewBox=(490-viewWidth/2)+' 0 '+viewWidth+' 724';
+    for(const svg of folder.querySelectorAll('svg')) if(svg.getAttribute('viewBox')!==viewBox) svg.setAttribute('viewBox',viewBox);
+    const properties={'--folder-top':layout.mouth-108*scale+'px','--folder-height':724*scale+'px',
+      '--paper-width':620*scale+'px','--paper-height':440*scale+'px'};
+    for(const [name,value] of Object.entries(properties)) if(stage.style.getPropertyValue(name)!==value) stage.style.setProperty(name,value);
+    const stageHeight=Math.ceil(layout.mouth+(724-108)*scale+32)+'px';
+    if(stage.style.height!==stageHeight) stage.style.height=stageHeight;
+    const side=Math.ceil(size*Math.min(devicePixelRatio,1.5));
+    for(const ctx of contexts) if(ctx && side && ctx.canvas.width!==side) ctx.canvas.width=ctx.canvas.height=side;
+    paintTimes.fill(-Infinity);refresh();
   }
-
-  function select(next) {
-    target = next;
-    const selected = wrap(next);
-    nodes.forEach((node, i) => node.setAttribute('aria-pressed', String(i === selected)));
-    description.textContent = copy[selected];
-    counter.textContent = String(selected + 1).padStart(2, '0') + ' / ' + String(count).padStart(2, '0');
-    setFeatures();
-    measure();
-    refresh();
-  }
-
   function draw(now) {
-    frame = 0;
-    if (!visible || document.hidden) return;
-    const dt = Math.min(60, now - last);
-    last = now;
-    if (!reduced.matches) clock += dt * .001;
-    position += reduced.matches ? target - position : (target - position) * (1 - Math.exp(-dt / 130));
-    if (Math.abs(target - position) < .001) position = target;
-
-    if (!layout) measure();
-    const transitionStart = layout.centeringStart - innerHeight*.42;
-    const transitionEnd = Math.max(transitionStart + 180,layout.featureCenter - innerHeight*.64);
-    const progress = clamp((scrollY-transitionStart) / (transitionEnd-transitionStart));
-    const travel = reduced.matches ? Number(progress >= .5) : progress*progress*(3-2*progress);
-    const orbitOpacity = 1-clamp(travel*2.5);
-    const updateLayout = layoutDirty || travel !== lastTravel || position !== lastPosition;
-    if (updateLayout) {
-      track.style.opacity = orbitOpacity;
-      controls.style.opacity = orbitOpacity;
-      controls.inert = orbitOpacity < .05;
-      features.style.setProperty('--caption', clamp((travel-.46)/.46));
+    frame=0;
+    if(!visible || document.hidden) return;
+    if(!reduced.matches && now-last<1000/30) {frame=requestAnimationFrame(draw);return;}
+    const dt=Math.min(60,Math.max(0,now-last));last=now;
+    if(!reduced.matches) clock+=dt*.001;
+    if(!layout) measure();
+    if(phase==='exit') {
+      reveal=reduced.matches?0:from*(1-ease((now-phaseAt)/(coarse.matches?190:460)));
+      if(reveal<.001) {activate(desired);direction=pendingDirection;replayRequested=false;phase='enter';phaseAt=now;reveal=0;}
+    } else if(phase==='enter') {
+      reveal=reduced.matches?1:ease((now-phaseAt)/(coarse.matches?520:1100));
+      if(reveal>.9999) {reveal=1;phase='idle';if(desired!==index || replayRequested)exit();}
     }
-    nodes.forEach((node, i) => {
-      const angle = (i - position) * twoPi / count;
-      const depth = (Math.cos(angle) + 1) / 2;
-      const slot = slots.find(s => s.index === i);
-      let scale = .62 + .38 * depth;
-      let x = (.5+.5*Math.sin(angle))*layout.width, y = depth*layout.height;
-      if (slot) {
-        x = mix(x,slot.x,travel);
-        y = mix(y,slot.y,travel);
-        scale = mix(scale,slot.size/layout.size,travel);
-      }
-      if (updateLayout) {
-        node.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) translate(-50%, -50%) scale(' + scale + ')';
-        node.style.zIndex = String(1 + Math.round(depth * 100));
-        node.style.opacity = slot ? mix(.76+.24*depth,1,travel) : orbitOpacity*(.76+.24*depth);
-        labels[i].style.opacity = orbitOpacity;
-        node.inert = travel > .45;
-        node.style.setProperty('--label-scale', 1.2 - .2 * depth);
-      }
-      const screenY = layout.top + y - scrollY;
-      const half = layout.size * scale / 2;
-      if ((slot || orbitOpacity > .01) && screenY + half > 0 && screenY - half < innerHeight &&
-          (reduced.matches || now - paintTimes[i] >= (coarse.matches ? 50 : 33))) {
-        drawModel(i, clock, scale);
-        paintTimes[i] = now;
-      }
-    });
-    layoutDirty = false;
-    lastTravel = travel;
-    lastPosition = position;
-    if (!reduced.matches || position !== target) frame = requestAnimationFrame(draw);
+    stage.dataset.phase=phase;
+    const arc=Math.sin(Math.PI*reveal);
+    const x=layout.width*.5-direction*arc*layout.width*.12;
+    const y=(layout.mouth+65)*(1-reveal)+layout.center*reveal-arc*Math.min(100,layout.size*.4);
+    const node=nodes[active];
+    node.style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%) rotate('+((1-reveal)*direction*-48)+'deg) scale('+(.12+.88*reveal)+')';
+    node.style.zIndex='20';node.style.opacity=clamp(reveal*4);
+    const textOpacity=clamp((reveal-.65)/.35);
+    caption.style.opacity=textOpacity;
+    caption.style.transform='translate(-50%,'+((1-textOpacity)*12)+'px)';
+    const screenY=layout.top+y-scrollY;
+    const onScreen=screenY+layout.size/2>0 && screenY-layout.size/2<innerHeight;
+    if(onScreen && (reduced.matches || now-paintTimes[active]>=(coarse.matches?50:33))) {
+      drawModel(active,clock,1);paintTimes[active]=now;
+    }
+    if((!reduced.matches && onScreen) || (phase!=='idle' && phase!=='waiting')) frame=requestAnimationFrame(draw);
   }
-  function refresh() {
-    if (visible && !frame && !document.hidden) frame = requestAnimationFrame(draw);
-  }
-  section.querySelectorAll('[data-step]').forEach(button => {
-    button.addEventListener('click', () => select(target + Number(button.dataset.step)));
+  function refresh() {if(visible && !frame && !document.hidden) frame=requestAnimationFrame(draw);}
+  stage.querySelectorAll('[data-step]').forEach(button=>button.addEventListener('click',()=>choose(Number(button.dataset.step))));
+  nodes.forEach(node=>node.addEventListener('click',replay));
+  folderTrigger.addEventListener('click',replay);
+  stage.addEventListener('keydown',event=>{
+    if(!['ArrowLeft','ArrowRight'].includes(event.key)) return;
+    event.preventDefault();choose(event.key==='ArrowRight'?1:-1);
   });
-  nodes.forEach((node, i) => node.addEventListener('click', () => {
-    const nearest = Math.round(position);
-    const offset = wrap(i - nearest + count / 2) - count / 2;
-    select(nearest + offset);
-  }));
-  const resize = new ResizeObserver(()=>{
-    measure();
-    for(const ctx of contexts){
-      if(!ctx)continue;
-      const s=Math.ceil(Math.max(ctx.canvas.clientWidth,...slots.map(slot=>slot.size))*Math.min(devicePixelRatio,2));
-      if(s && ctx.canvas.width!==s){ctx.canvas.width=s;ctx.canvas.height=s;}
+  stage.addEventListener('pointerdown',event=>{
+    if(event.pointerType==='touch' || !event.isPrimary || event.button!==0 || event.target.closest('.lab-controls')) return;
+    gesture={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false};
+  });
+  stage.addEventListener('pointermove',event=>{
+    if(!gesture || event.pointerId!==gesture.id) return;
+    const dx=event.clientX-gesture.x,dy=event.clientY-gesture.y;
+    if(!gesture.moved && Math.abs(dx)>14 && Math.abs(dx)>Math.abs(dy)*1.4) {
+      gesture.moved=true;stage.setPointerCapture(event.pointerId);
     }
-    paintTimes.fill(-Infinity);
+    if(gesture.moved) event.preventDefault();
+  });
+  stage.addEventListener('pointerup',event=>{
+    if(!gesture || event.pointerId!==gesture.id) return;
+    const held=gesture;gesture=null;
+    if(stage.hasPointerCapture(event.pointerId)) stage.releasePointerCapture(event.pointerId);
+    if(held.moved) {
+      blockClickUntil=performance.now()+600;choose(event.clientX<held.x?1:-1);
+    }
+  });
+  stage.addEventListener('pointercancel',()=>gesture=null);
+  stage.addEventListener('touchstart',event=>{
+    if(event.touches.length!==1 || event.target.closest('.lab-controls')) {touch=null;return;}
+    const point=event.touches[0];touch={id:point.identifier,x:point.clientX,y:point.clientY,horizontal:false};
+  },{passive:true});
+  stage.addEventListener('touchmove',event=>{
+    if(!touch || event.touches.length!==1) {touch=null;return;}
+    const point=[...event.touches].find(p=>p.identifier===touch.id);if(!point)return;
+    const dx=point.clientX-touch.x,dy=point.clientY-touch.y;
+    if(Math.abs(dx)>14 && Math.abs(dx)>Math.abs(dy)*1.25) touch.horizontal=true;
+    if(touch.horizontal) event.preventDefault();
+  },{passive:false});
+  stage.addEventListener('touchend',event=>{
+    if(!touch)return;
+    const held=touch,point=[...event.changedTouches].find(p=>p.identifier===held.id);touch=null;
+    if(!point)return;
+    const dx=point.clientX-held.x,dy=point.clientY-held.y;
+    if(Math.abs(dx)>28 && Math.abs(dx)>Math.abs(dy)*1.2) {
+      event.preventDefault();blockClickUntil=performance.now()+650;choose(dx<0?1:-1);
+    }
+  },{passive:false});
+  stage.addEventListener('touchcancel',()=>touch=null,{passive:true});
+  stage.addEventListener('click',event=>{if(performance.now()<blockClickUntil){event.preventDefault();event.stopImmediatePropagation();}},true);
+  activate(0);
+  function selectLinkedService(hash) {
+    const target = order.findIndex(model => hash === '#direction-' + topics[model]);
+    if (target >= 0 && target !== desired) choose(target - desired);
+  }
+  selectLinkedService(location.hash);
+  addEventListener('hashchange', () => selectLinkedService(location.hash));
+  document.querySelector('#service-list').addEventListener('click', event => {
+    const link = event.target.closest('a');
+    if (link) selectLinkedService(link.hash);
+  });
+  new ResizeObserver(measure).observe(stage);
+  new IntersectionObserver(([entry])=>{
+    visible=entry.isIntersecting;
+    stage.classList.toggle('stage-visible',visible);
+    if(!opened && entry.intersectionRatio>=.2) {
+      opened=true;stage.classList.add('folder-entered');
+      setTimeout(()=>{if(phase==='waiting')enter();},reduced.matches?0:coarse.matches?260:750);
+    }
     refresh();
-  });
-  [stage,panel,features,...slots.map(s=>s.seat)].forEach(el=>resize.observe(el));
+  },{threshold:[0,.2]}).observe(stage);
   addEventListener('scroll',refresh,{passive:true});
-  const botCanvas = document.querySelector('.bot-specimen canvas');
-  botCanvas.style.filter = modelGlows[3];
-  new ResizeObserver(() => {
-    const size = Math.round(botCanvas.clientWidth*Math.min(devicePixelRatio,2));
-    if (size) {
-      botCanvas.width = botCanvas.height = size;
-      drawModel(3,.8,1,botCanvas.getContext('2d'));
-    }
-  }).observe(botCanvas);
-  new IntersectionObserver(([e])=>{visible=e.isIntersecting;refresh();}).observe(section);
+  addEventListener('resize',measure);
   reduced.addEventListener('change',refresh);document.addEventListener('visibilitychange',refresh);
+  for(const [selector,model] of [['.bot-specimen canvas',3],['.app-specimen canvas',2]]) {
+    const canvas=document.querySelector(selector);if(!canvas)continue;
+    canvas.style.filter=modelGlows[model];
+    new ResizeObserver(()=>{
+      const size=Math.round(canvas.clientWidth*Math.min(devicePixelRatio,1.5));
+      if(size) {canvas.width=canvas.height=size;drawModel(model,.8,1,canvas.getContext('2d'));}
+    }).observe(canvas);
+  }
 })();

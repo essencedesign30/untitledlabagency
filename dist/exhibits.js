@@ -162,6 +162,7 @@ function mountSculpture(canvas){
   function draw(now){
     frame=0;
     if(!visible||document.hidden)return;
+    if(!quietMotion.matches && now-last<1000/30){frame=requestAnimationFrame(draw);return;}
     if(!quietMotion.matches)spin+=Math.min(now-last,70)*.00013;
     last=now;
     tilt+=(pointer-tilt)*.1;
@@ -210,8 +211,7 @@ function mountSculpture(canvas){
   }
   function queue(){if(visible&&!frame&&!document.hidden)frame=requestAnimationFrame(draw);}
   new ResizeObserver(()=>{
-    const dpr = material && metal ? Math.min(2.5,Math.max(1.5,devicePixelRatio)) :
-      Math.min(devicePixelRatio,1.75,1250/Math.max(1,canvas.clientWidth));
+    const dpr = Math.min(devicePixelRatio,1.5,1000/Math.max(1,canvas.clientWidth));
     canvas.width=Math.max(1,Math.round(canvas.clientWidth*dpr));
     canvas.height=Math.max(1,Math.round(canvas.clientHeight*dpr));queue();
   }).observe(canvas);
@@ -224,9 +224,12 @@ function mountSculpture(canvas){
   document.addEventListener('visibilitychange',queue);
   quietMotion.addEventListener('change',queue);
 }
-document.querySelectorAll('[data-sculpture]').forEach(mountSculpture);
+const sculptureObserver=new IntersectionObserver((entries,observer)=>{
+  for(const entry of entries)if(entry.isIntersecting){observer.unobserve(entry.target);mountSculpture(entry.target);}
+},{rootMargin:'180px 0px'});
+document.querySelectorAll('[data-sculpture]').forEach(canvas=>sculptureObserver.observe(canvas));
 const directions = document.querySelector('.direction-section');
-if (directions && 'IntersectionObserver' in window && !quietMotion.matches) {
+if (directions && !directions.hasAttribute('data-direction-deck') && 'IntersectionObserver' in window && !quietMotion.matches) {
   const reveal = new IntersectionObserver((entries, observer) => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;

@@ -9,6 +9,7 @@ const requestPanel = document.querySelector('#request');
     document.addEventListener('pointerout', event => { if (!event.relatedTarget) ring.hidden = true; });
     window.addEventListener('blur', () => { ring.hidden = true; });
     const header = document.querySelector('header');
+    const fixedDarkSurface=Boolean(document.querySelector('link[href="/black.css"]'));
     const studioIntro = document.querySelector('.studio-intro');
     if (studioIntro && document.documentElement.classList.contains('studio-enter')) {
       const box = studioIntro.querySelector('.studio-opening-content').getBoundingClientRect();
@@ -30,6 +31,12 @@ const requestPanel = document.querySelector('#request');
       control.append(ink);
     }
     function matchHeaderSurface() {
+      if(fixedDarkSurface){
+        header.dataset.surface='dark';
+        const glass=Math.min(1,Math.max(0,scrollY/96)).toFixed(2);
+        if(header.style.getPropertyValue('--scroll-glass')!==glass)header.style.setProperty('--scroll-glass',glass);
+        return;
+      }
       const bounds = header.getBoundingClientRect();
       const layers = document.elementsFromPoint(innerWidth / 2, bounds.top + bounds.height / 2);
       let theme = 'light';
@@ -64,6 +71,17 @@ const requestPanel = document.querySelector('#request');
     addEventListener('resize', scheduleHeaderUpdate);
     addEventListener('pageshow', scheduleHeaderUpdate);
     matchHeaderSurface();
+    // Hold a touch response long enough to complete even after a very quick tap.
+    for(const control of document.querySelectorAll('header .pill,header .contact,header .menu-toggle,header .menu-links a,.object-controls button,.lab-controls button,.work-navigation button')){
+      let began=0,timer=0;
+      control.addEventListener('pointerdown',event=>{
+        if(event.pointerType!=='touch')return;
+        clearTimeout(timer);began=performance.now();control.classList.add('touch-pressed');
+      },{passive:true});
+      const finish=()=>{timer=setTimeout(()=>control.classList.remove('touch-pressed'),Math.max(0,180-(performance.now()-began)));};
+      control.addEventListener('pointerup',finish,{passive:true});
+      control.addEventListener('pointercancel',()=>{clearTimeout(timer);control.classList.remove('touch-pressed');},{passive:true});
+    }
     if (document.documentElement.classList.contains('intro-active')) document.getElementById('main').inert = true;
     const form = requestPanel.querySelector('form');
     const status = requestPanel.querySelector('.form-status');
@@ -91,7 +109,7 @@ const requestPanel = document.querySelector('#request');
         send.disabled = false;
       }
     });
-    const toggles = document.querySelectorAll('button[aria-controls]');
+    const toggles = header.querySelectorAll('button[aria-controls]');
     const serviceToggle = document.querySelector('.services button');
     function openPanel(active) {
       for (const button of toggles) {
