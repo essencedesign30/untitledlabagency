@@ -299,7 +299,18 @@
           <p class="lab-description">Находим идею бренда и переводим её в позиционирование, голос и дизайн. Помогаем говорить с аудиторией последовательно и узнаваемо.</p>
         </div>
         <div class="lab-folder" aria-hidden="true">
-          <svg class="folder-back" viewBox="-250 0 1480 724"><image href="/art/expertise-artifact.png" width="2172" height="724"/></svg>
+          <svg class="folder-back" viewBox="-250 0 1480 724">
+            <defs>
+              <linearGradient id="folder-photo-fade" x1="92%" x2="100%" y1="0%" y2="0%">
+                <stop offset="0" stop-color="white"/>
+                <stop offset="1" stop-color="white" stop-opacity="0"/>
+              </linearGradient>
+              <mask id="folder-photo-mask" maskUnits="userSpaceOnUse" x="2" y="0" width="968" height="724">
+                <rect x="2" width="968" height="724" fill="url(#folder-photo-fade)"/>
+              </mask>
+            </defs>
+            <image href="/art/expertise-artifact.png" x="2" y="-392" width="968" height="1290.67" mask="url(#folder-photo-mask)"/>
+          </svg>
           <svg class="folder-light" viewBox="-250 0 1480 724">
             <defs><radialGradient id="folder-light"><stop stop-color="currentColor" stop-opacity=".85"/><stop offset=".42" stop-color="currentColor" stop-opacity=".36"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient></defs>
             <path d="M186 112 Q485 82 791 88 L795 109 Q485 100 180 142Z" fill="#08090a"/>
@@ -307,7 +318,7 @@
           </svg>
           <svg class="folder-front" viewBox="-250 0 1480 724">
             <defs><clipPath id="folder-front-clip"><path d="M178 130 L425 126 Q444 127 450 104 L793 98 L805 315 L2172 315 L2172 724 L0 724 L0 470 L176 470Z"/></clipPath></defs>
-            <image href="/art/expertise-artifact.png" width="2172" height="724" clip-path="url(#folder-front-clip)"/>
+            <image href="/art/expertise-artifact.png" x="2" y="-392" width="968" height="1290.67" mask="url(#folder-photo-mask)" clip-path="url(#folder-front-clip)"/>
             <path class="folder-rim" d="M182 128 L425 125 Q444 126 450 103 L790 98"/>
           </svg>
         </div>
