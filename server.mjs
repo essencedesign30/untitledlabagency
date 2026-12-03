@@ -17,6 +17,7 @@ const assets = new Map([
   ['work-gallery.js','text/javascript'],
   ['art/expertise-artifact.png','image/png'],
   ['art/zerno-coffee-cover.webp','image/webp'], ['art/sneaker-explode-cover.webp','image/webp'],
+  ...['zerno-expanded','orbit-expanded','orbit-square'].map(name=>['art/'+name+'.webp','image/webp']),
   ['art/respawn-reviews.svg','image/svg+xml'],
   ['art/respawn-cover.svg','image/svg+xml'],
   ['art/respawn-logo.png','image/png'], ['respawn-case.css','text/css'],

@@ -134,6 +134,9 @@ form input::placeholder,form textarea::placeholder { color: #a7a7a7; }
 .work-card.is-active { height: var(--tile-tall); border-color: #ffffffe0; }
 .work-select { position: absolute; inset: 0; width: 100%; height: 100%; display: block; padding: 0; background: transparent; border: 0; border-radius: inherit; overflow: hidden; cursor: pointer; }
 .work-select img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; translate: var(--art-drift,0px) 0; scale: 1.04; filter: var(--art-filter,none); }
+.work-card-cover .work-select img { position: absolute; inset: 0; transition: opacity .45s ease; }
+.work-card-cover .work-select .work-expanded-image { object-fit: cover; opacity: 0; }
+.work-card-cover.is-active .work-select .work-expanded-image { opacity: 1; }
 .work-select::after { content: ""; position: absolute; inset: -2%; background-image: var(--art-image); background-position: center; background-size: var(--art-fit,cover); background-repeat: no-repeat; filter: var(--art-filter,brightness(1)) blur(6px); mix-blend-mode: screen; opacity: .15; pointer-events: none; }
 .case-plate:is(.zerno-art,.sneaker-art) { width: min(88%,44rem); aspect-ratio: 1; }
 .case-plate:is(.zerno-art,.sneaker-art) img { width: 100%; height: auto; }
@@ -201,7 +204,7 @@ header .brand { filter: invert(1) drop-shadow(0 0 7px #ffffff24); }
 }
 @media(prefers-reduced-motion:reduce) {
   .work-section { height: 100svh; min-height: 42rem; }
-  .work-backdrops img,.work-card,.view-case,.expertise-selector button { transition: none; }
+  .work-backdrops img,.work-card,.work-card-cover .work-select img,.view-case,.expertise-selector button { transition: none; }
 }
 
 /* Wide, static light spills sit outside the opaque windows. */
