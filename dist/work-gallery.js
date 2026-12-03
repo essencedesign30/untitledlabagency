@@ -18,7 +18,7 @@
     selected = index;
     cards.forEach((card,i) => {
       card.classList.toggle('is-active',i === index);
-      card.querySelector('button').setAttribute('aria-pressed',String(i === index));
+      card.querySelector('button.work-select')?.setAttribute('aria-pressed',String(i === index));
     });
     const card = cards[index];
     const next = backgrounds[1-backgroundLayer];
@@ -59,7 +59,7 @@
     if (Math.abs(track.scrollLeft-previous)<.05) { track.scrollLeft=wheelTarget; frame=0; return; }
     frame=requestAnimationFrame(animateWheel);
   }
-  cards.forEach((card,index) => card.querySelector('button').addEventListener('click',() => {
+  cards.forEach((card,index) => card.querySelector('button.work-select')?.addEventListener('click',() => {
     if (drag?.moved) return;
     choose(index);
   }));

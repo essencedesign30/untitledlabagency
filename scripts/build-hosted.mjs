@@ -15,14 +15,14 @@ add('/brief', await readFile(join(root, 'dist/brief.html')), 'text/html; charset
 for (const path of ['/studio', '/contacts', ...caseKeys.map(key=>'/cases/'+key)]) {
   add(path, renderPage(path, header), 'text/html; charset=utf-8');
 }
-const types = { css: 'text/css', js: 'text/javascript', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', wav: 'audio/wav', ogg: 'audio/ogg', woff2: 'font/woff2' };
+const types = { css: 'text/css', js: 'text/javascript', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', wav: 'audio/wav', ogg: 'audio/ogg', woff2: 'font/woff2' };
 for (const name of ['main.css', 'editorial.css', 'navigation.js', 'exhibits.js', 'lab-orbit.js',
   'wordmark.svg', 'un.svg', 'mail.svg', 'studio.png', 'mercury-study.png',
   'black.css', 'mercury-three.js', 'symbol.svg', 'work-gallery.js',
   'fonts/cormorant-cyrillic.woff2', 'fonts/cormorant-latin.woff2',
   'fonts/ibm-plex-mono-regular.woff2',
   'art/obsidian.jpg', 'art/silhouette.jpg', 'art/resin.jpg', 'art/membrane.jpg', 'art/silver.jpg',
-  'art/expertise-artifact.png',
+  'art/expertise-artifact.png', 'art/zerno-coffee-cover.webp', 'art/sneaker-explode-cover.webp',
   'art/respawn-reviews.svg',
   'art/respawn-cover.svg',
   'art/respawn-screens.svg', 'content-deck.js', 'process.css',

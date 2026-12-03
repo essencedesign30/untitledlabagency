@@ -134,7 +134,11 @@ form input::placeholder,form textarea::placeholder { color: #a7a7a7; }
 .work-card.is-active { height: var(--tile-tall); border-color: #ffffffe0; }
 .work-select { position: absolute; inset: 0; width: 100%; height: 100%; display: block; padding: 0; background: transparent; border: 0; border-radius: inherit; overflow: hidden; cursor: pointer; }
 .work-select img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; translate: var(--art-drift,0px) 0; scale: 1.04; filter: var(--art-filter,none); }
+.work-card-cover .work-select img { object-fit: contain; translate: none; scale: 1; }
 .work-select::after { content: ""; position: absolute; inset: -2%; background-image: var(--art-image); background-position: center; background-size: var(--art-fit,cover); background-repeat: no-repeat; filter: var(--art-filter,brightness(1)) blur(6px); mix-blend-mode: screen; opacity: .15; pointer-events: none; }
+.work-card-cover .work-select::after { content: none; }
+.case-plate:is(.zerno-art,.sneaker-art) { width: min(88%,44rem); aspect-ratio: 1; }
+.case-plate:is(.zerno-art,.sneaker-art) img { width: 100%; height: auto; }
 .work-card:is(.art-identity,.art-mercury) { --art-filter: invert(1); --art-fit: contain; }
 .work-card:is(.art-identity,.art-mercury) img { object-fit: contain; padding: 10%; }
 .work-card h4 { position: absolute; inset: 0 0 auto; z-index: 1; margin: 0; padding: .7rem .3rem 1.5rem; background: linear-gradient(#000b,transparent); font-size: clamp(.7rem,1vw,.95rem); font-weight: 400; text-align: center; pointer-events: none; }
