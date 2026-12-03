@@ -60,7 +60,7 @@ const cases = {
     task: 'Собрать портфолио-витрину, которая показывает устройство и характер каждой модели в интерактивной 3D-сцене.',
     solution: 'Посетитель выбирает кроссовку и сцену, изучает материалы и прокручивает её разбор на детали. Модели и окружение плавно меняются вместе с интерфейсом.',
     detail: 'Демо проекта', note: 'Фанатская концепция для портфолио. Это демонстрационная витрина, товары на ней не продаются.',
-    demoUrl: 'https://isaturnalia.github.io/sneaker-explode/', next: 'identity'
+    demoUrl: 'https://isaturnalia.github.io/sneaker-explode/', next: 'silver'
   }
 };
 export const caseKeys = Object.keys(cases);

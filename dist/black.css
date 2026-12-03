@@ -122,6 +122,11 @@ form input::placeholder,form textarea::placeholder { color: #a7a7a7; }
 .work-current:has(+ .work-carousel .art-respawn.is-active) h3 { max-width: none; font-size: clamp(1.6rem,3.3vw,3.5rem); }
 :is(.art-respawn,.work-card-cover) .work-select img { object-fit: contain; scale: 1; }
 .work-card-cover .work-select img { translate: none; object-position: center; }
+@media (max-width: 600px) {
+  header .sections { display: none; }
+  header { grid-template-columns: minmax(0, 1fr) max-content; }
+  header .brand { width: clamp(120px, 36vw, 158px); }
+}
 :is(.art-respawn,.work-card-cover) .work-select::after { content: none; }
 .art-respawn h4 { width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); }
 .respawn-art-head h1 { font-size: clamp(2.2rem,8vw,9rem); overflow-wrap: anywhere; }
