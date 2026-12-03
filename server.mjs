@@ -11,7 +11,7 @@ const assets = new Map([
   ['i18n.js','text/javascript'],
   ['index.html', 'text/html; charset=utf-8'], ['main.css', 'text/css'],
   ['mail.svg', 'image/svg+xml'], ['wordmark.svg', 'image/svg+xml'], ['studio.png', 'image/png'],
-  ['social-preview.jpg', 'image/jpeg'],
+  ['social-preview-untitled.jpg', 'image/jpeg'],
   ['mercury-study.png','image/png'], ['un.svg','image/svg+xml'], ['editorial.css','text/css'],
   ['exhibits.js','text/javascript'], ['navigation.js','text/javascript'], ['lab-orbit.js','text/javascript'],
   ['black.css','text/css'], ['mercury-three.js','text/javascript'], ['symbol.svg','image/svg+xml'],

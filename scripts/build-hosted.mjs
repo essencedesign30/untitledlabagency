@@ -17,7 +17,7 @@ for (const path of ['/studio', '/contacts', ...caseKeys.map(key=>'/cases/'+key)]
 }
 const types = { css: 'text/css', js: 'text/javascript', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', wav: 'audio/wav', ogg: 'audio/ogg', woff2: 'font/woff2' };
 for (const name of ['main.css', 'editorial.css', 'navigation.js', 'exhibits.js', 'lab-orbit.js',
-  'wordmark.svg', 'un.svg', 'mail.svg', 'studio.png', 'mercury-study.png', 'social-preview.jpg',
+  'wordmark.svg', 'un.svg', 'mail.svg', 'studio.png', 'mercury-study.png', 'social-preview-untitled.jpg',
   'black.css', 'mercury-three.js', 'symbol.svg', 'work-gallery.js',
   'fonts/cormorant-cyrillic.woff2', 'fonts/cormorant-latin.woff2',
   'fonts/ibm-plex-mono-regular.woff2',
