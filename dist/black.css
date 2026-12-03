@@ -120,9 +120,8 @@ form input::placeholder,form textarea::placeholder { color: #a7a7a7; }
 .work-current p { font-size: .75rem; line-height: 1.2; color: #d4d4d4; margin: 0 0 .65rem; }
 .work-current h3 { margin: 0; max-width: 10ch; font-size: clamp(2rem,4.6vw,5rem); font-weight: 450; letter-spacing: -.065em; line-height: .92; text-wrap: balance; }
 .work-current:has(+ .work-carousel .art-respawn.is-active) h3 { max-width: none; font-size: clamp(1.6rem,3.3vw,3.5rem); }
-.art-respawn { --art-fit: contain; }
-.art-respawn .work-select img { object-fit: contain; scale: 1; }
-.art-respawn .work-select::after { content: none; }
+:is(.art-respawn,.work-card-cover) .work-select img { object-fit: contain; scale: 1; }
+:is(.art-respawn,.work-card-cover) .work-select::after { content: none; }
 .art-respawn h4 { width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); }
 .respawn-art-head h1 { font-size: clamp(2.2rem,8vw,9rem); overflow-wrap: anywhere; }
 .case-plate.respawn-art { position: relative; aspect-ratio: 3/4; max-height: 82svh; }
@@ -134,27 +133,7 @@ form input::placeholder,form textarea::placeholder { color: #a7a7a7; }
 .work-card.is-active { height: var(--tile-tall); border-color: #ffffffe0; }
 .work-select { position: absolute; inset: 0; width: 100%; height: 100%; display: block; padding: 0; background: transparent; border: 0; border-radius: inherit; overflow: hidden; cursor: pointer; }
 .work-select img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; translate: var(--art-drift,0px) 0; scale: 1.04; filter: var(--art-filter,none); }
-.work-card-cover .work-select { isolation: isolate; }
-.work-card-cover .work-select::before {
-  content: "";
-  position: absolute;
-  inset: -16px;
-  background: var(--art-image) center / cover no-repeat;
-  filter: blur(18px) brightness(.65);
-  opacity: 0;
-  transition: opacity .65s ease;
-}
-.work-card-cover .work-select img {
-  position: relative;
-  object-fit: contain;
-  translate: none;
-  scale: .94;
-  transition: scale .65s cubic-bezier(.22,.7,.2,1);
-}
-.work-card-cover.is-active .work-select::before { opacity: 1; }
-.work-card-cover.is-active .work-select img { scale: 1; }
 .work-select::after { content: ""; position: absolute; inset: -2%; background-image: var(--art-image); background-position: center; background-size: var(--art-fit,cover); background-repeat: no-repeat; filter: var(--art-filter,brightness(1)) blur(6px); mix-blend-mode: screen; opacity: .15; pointer-events: none; }
-.work-card-cover .work-select::after { content: none; }
 .case-plate:is(.zerno-art,.sneaker-art) { width: min(88%,44rem); aspect-ratio: 1; }
 .case-plate:is(.zerno-art,.sneaker-art) img { width: 100%; height: auto; }
 .work-card:is(.art-identity,.art-mercury) { --art-filter: invert(1); --art-fit: contain; }
@@ -221,7 +200,7 @@ header .brand { filter: invert(1) drop-shadow(0 0 7px #ffffff24); }
 }
 @media(prefers-reduced-motion:reduce) {
   .work-section { height: 100svh; min-height: 42rem; }
-  .work-backdrops img,.work-card,.work-card-cover .work-select::before,.work-card-cover .work-select img,.view-case,.expertise-selector button { transition: none; }
+  .work-backdrops img,.work-card,.view-case,.expertise-selector button { transition: none; }
 }
 
 /* Wide, static light spills sit outside the opaque windows. */
