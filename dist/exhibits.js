@@ -308,6 +308,7 @@ for(const button of document.querySelectorAll('[data-inquiry]')){
 
 const gate=document.querySelector('.studio-gate');
 if(gate){
+  const studioUrl = new URL('studio/', document.currentScript.src);
   const timer=gate.querySelector('.gate-timer'), output=timer.querySelector('span');
   let remaining=12000, last=0, frame=0, visible=false, holding=false, leaving=false;
   function tick(now){
@@ -327,7 +328,7 @@ if(gate){
         {clipPath:'inset('+rect.top+'px '+(innerWidth-rect.right)+'px '+(innerHeight-rect.bottom)+'px '+rect.left+'px round 40px)'},
         {clipPath:'inset(0 round 0px)'}
       ],{duration:quietMotion.matches?0:620,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
-      animation.finished.then(()=>location.assign('/studio'));
+      animation.finished.then(()=>location.assign(studioUrl));
     }else frame=requestAnimationFrame(tick);
   }
   function resume(){last=0;if(visible&&!frame&&!document.hidden&&!leaving)frame=requestAnimationFrame(tick);}

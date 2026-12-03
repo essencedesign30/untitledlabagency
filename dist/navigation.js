@@ -9,7 +9,7 @@ const requestPanel = document.querySelector('#request');
     document.addEventListener('pointerout', event => { if (!event.relatedTarget) ring.hidden = true; });
     window.addEventListener('blur', () => { ring.hidden = true; });
     const header = document.querySelector('header');
-    const fixedDarkSurface=Boolean(document.querySelector('link[href="/black.css"]'));
+    const fixedDarkSurface=Boolean(document.querySelector('link[href$="/black.css"]'));
     const studioIntro = document.querySelector('.studio-intro');
     if (studioIntro && document.documentElement.classList.contains('studio-enter')) {
       const box = studioIntro.querySelector('.studio-opening-content').getBoundingClientRect();
@@ -90,6 +90,7 @@ const requestPanel = document.querySelector('#request');
     }
     form.addEventListener('submit', async event => {
       event.preventDefault();
+      if (form.hidden) return;
       const send = form.querySelector('button');
       if (send.disabled) return;
       send.disabled = true;

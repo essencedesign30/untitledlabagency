@@ -83,8 +83,8 @@ function createSolid(svg, material,compact=false) {
 }
 
 async function start() {
-  const sources = await Promise.all(['/un.svg','/symbol.svg'].map(async url => {
-    const response = await fetch(url);
+  const sources = await Promise.all(['un.svg','symbol.svg'].map(async url => {
+    const response = await fetch(new URL(url, import.meta.url));
     if (!response.ok) throw new Error('Unable to load sculpture silhouette');
     return response.text();
   }));
